@@ -1,0 +1,1534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CA Revision</title>
+<style>
+    :root {
+        --bg-color: #121212;
+        --surface-color: #1e1e1e;
+        --primary-cyan: #369BFF;
+        --primary-blue: #2979ff;
+        --text-primary: #ffffff;
+        --text-secondary: #b3b3b3;
+        --border-color: #333333;
+        
+        --color-not-visited: #9e9e9e;
+        --color-not-answered: #f44336;
+        --color-answered: #4caf50;
+        --color-marked: #9c27b0;
+    }
+    
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    
+    /* 100dvh prevents mobile browser URL bars from hiding the bottom elements */
+    body { background-color: var(--bg-color); color: var(--text-primary); height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+    
+    /* Views */
+    .view { display: none; flex-direction: column; height: 100%; overflow: hidden; }
+    .view.active { display: flex; }
+    
+    /* Landing Page */
+    .landing-container { max-width: 800px; margin: auto; padding: 40px 20px; text-align: center; overflow-y: auto; }
+    .landing-container h1 { color: var(--primary-cyan); font-size: 2rem; margin-bottom: 20px; }
+    .instructions { background: var(--surface-color); border: 1px solid var(--border-color); border-radius: 10px; padding: 25px; text-align: left; margin-bottom: 30px; line-height: 1.6; }
+    .instructions h3 { color: var(--primary-cyan); margin-bottom: 15px; }
+    .instructions ul { margin-left: 20px; }
+    .start-btn { background: var(--primary-blue); color: #fff; border: none; padding: 15px 30px; font-size: 1.2rem; font-weight: bold; border-radius: 5px; cursor: pointer; transition: 0.2s; text-transform: uppercase; }
+    .start-btn:hover { background: #1565c0; transform: scale(1.05); }
+
+    /* Header */
+    .header { background-color: var(--surface-color); border-bottom: 2px solid var(--primary-cyan); padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; z-index: 50; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+    .header h1 { font-size: 1.2rem; font-weight: 600; color: var(--primary-cyan); }
+    .timer-container { font-size: 1.2rem; font-weight: bold; background: #2a2a2a; padding: 5px 15px; border-radius: 5px; border: 1px solid var(--primary-blue); }
+    
+    /* Mobile Top Bar (Toggle Palette & Submit) */
+    .mobile-top-bar { display: none; width: 100%; flex-shrink: 0; z-index: 40; border-bottom: 1px solid var(--border-color); }
+    .mobile-top-bar button { flex: 1; padding: 12px; border: none; font-weight: bold; font-size: 0.95rem; cursor: pointer; text-transform: uppercase; }
+    .btn-toggle-top { background: #2a2a2a; color: var(--primary-cyan); border-right: 1px solid var(--border-color) !important; }
+    .btn-submit-top { background: var(--color-answered); color: #fff; }
+
+    /* Main Layout */
+    .main-container { display: flex; flex: 1; overflow: hidden; position: relative; }
+    
+    /* Quiz Left Panel */
+    .quiz-left-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    
+    /* Question Scrolling Area */
+    .question-scroll-area { flex: 1; overflow-y: auto; padding: 20px; padding-bottom: 40px; }
+    .q-header { display: flex; justify-content: space-between; margin-bottom: 20px; font-weight: bold; font-size: 1.1rem; color: var(--primary-cyan); border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
+    .question-text { font-size: 1.1rem; line-height: 1.6; margin-bottom: 15px; }
+    .question-tamil { font-size: 1.1rem; line-height: 1.6; color: var(--primary-cyan); margin-bottom: 25px; }
+    
+    .options-list { display: flex; flex-direction: column; gap: 12px; }
+    .option-label { display: flex; align-items: center; padding: 12px 15px; background: #2a2a2a; border: 1px solid var(--border-color); border-radius: 8px; cursor: pointer; transition: 0.2s; }
+    .option-label:hover { border-color: var(--primary-cyan); background: #333; }
+    .option-label input { margin-right: 15px; transform: scale(1.2); accent-color: var(--primary-cyan); }
+    
+    /* Pinned Action Buttons Footer */
+    .action-buttons { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 10px; padding: 15px 20px; background: var(--surface-color); border-top: 1px solid var(--border-color); z-index: 10; box-shadow: 0 -4px 10px rgba(0,0,0,0.3); }
+    .btn { padding: 10px 15px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; transition: 0.2s; color: #fff; text-transform: uppercase; font-size: 0.85rem; display: flex; justify-content: center; align-items: center; text-align: center; }
+    .btn-prev { background: #424242; }
+    .btn-prev:hover { background: #616161; }
+    .btn-clear { background: #f44336; }
+    .btn-clear:hover { background: #d32f2f; }
+    .btn-mark { background: var(--color-marked); }
+    .btn-mark:hover { background: #7b1fa2; }
+    .btn-save { background: var(--primary-blue); margin-left: auto; }
+    .btn-save:hover { background: #1565c0; }
+
+    /* Palette Section */
+    .palette-section { width: 320px; background: var(--surface-color); border-left: 1px solid var(--border-color); display: flex; flex-direction: column; transition: transform 0.3s ease; flex-shrink: 0; }
+    .palette-header { padding: 15px; border-bottom: 1px solid var(--border-color); font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
+    .palette-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 15px; overflow-y: auto; }
+    .q-bubble { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.9rem; color: #fff; background: var(--color-not-visited); border: 2px solid transparent; }
+    .q-bubble.active { border-color: var(--primary-cyan); transform: scale(1.1); box-shadow: 0 0 8px var(--primary-cyan); }
+    
+    .status-0 { background: var(--color-not-visited); color: #000; } 
+    .status-1 { background: var(--color-not-answered); } 
+    .status-2 { background: var(--color-answered); } 
+    .status-3 { background: var(--color-marked); } 
+    .status-4 { background: var(--color-marked); position: relative; } 
+    .status-4::after { content: ''; position: absolute; bottom: 2px; right: 2px; width: 8px; height: 8px; background: var(--color-answered); border-radius: 50%; border: 1px solid #fff; }
+
+    .legend { padding: 15px; font-size: 0.8rem; border-top: 1px solid var(--border-color); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .legend-box { width: 15px; height: 15px; border-radius: 3px; }
+    .btn-submit-desktop { background: var(--color-answered); width: 100%; padding: 12px; }
+
+    /* Custom Modals (No native alerts) */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 2000; justify-content: center; align-items: center; padding: 20px; }
+    .modal-content { background: var(--surface-color); padding: 30px; border-radius: 10px; width: 100%; max-width: 500px; border: 1px solid var(--border-color); text-align: center; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+    .modal-content h2 { color: var(--primary-cyan); margin-bottom: 20px; }
+    .modal-actions { display: flex; justify-content: center; gap: 15px; margin-top: 25px; }
+    
+    /* Results View */
+    .results-container { max-width: 900px; margin: auto; padding: 40px 20px; text-align: center; overflow-y: auto; width: 100%; }
+    .result-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin: 30px 0; }
+    .stat-box { background: #2a2a2a; padding: 20px; border-radius: 8px; border-bottom: 4px solid #666; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .stat-box.st-score { border-color: var(--primary-cyan); grid-column: span 2; }
+    .stat-box.st-correct { border-color: var(--color-answered); }
+    .stat-box.st-wrong { border-color: var(--color-not-answered); }
+    .stat-box h3 { font-size: 2.5rem; margin-bottom: 5px; }
+    .stat-box.st-score h3 { font-size: 3.5rem; color: var(--primary-cyan); }
+    
+    /* Tabbed Review Section */
+    #detailed-review-section { display: none; margin-top: 40px; }
+    .review-tabs { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; flex-wrap: wrap; }
+    .tab-btn { background: #2a2a2a; border: 1px solid var(--border-color); color: var(--text-secondary); padding: 12px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; flex: 1; min-width: 110px; text-align: center; transition: 0.2s; }
+    .tab-btn:hover { background: #333; }
+    .tab-btn.active { color: #fff; border-bottom: 3px solid; }
+    .tab-btn[data-tab="correct"].active { border-color: var(--color-answered); background: rgba(76, 175, 80, 0.1); }
+    .tab-btn[data-tab="wrong"].active { border-color: var(--color-not-answered); background: rgba(244, 67, 54, 0.1); }
+    .tab-btn[data-tab="unattempted"].active { border-color: var(--color-not-visited); background: rgba(158, 158, 158, 0.1); }
+    
+    .tab-content { display: none; text-align: left; }
+    .tab-content.active { display: block; }
+    
+    .review-item { padding: 20px; background: #2a2a2a; margin-bottom: 15px; border-radius: 8px; border-left: 5px solid var(--border-color); }
+    .review-item.correct { border-left-color: var(--color-answered); }
+    .review-item.wrong { border-left-color: var(--color-not-answered); }
+    .review-item.unattempted { border-left-color: var(--color-not-visited); }
+    
+    .answer-tag { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem; font-weight: bold; margin-top: 10px; }
+    .tag-correct { background: rgba(76, 175, 80, 0.2); color: #81c784; border: 1px solid #4caf50; }
+    .tag-wrong { background: rgba(244, 67, 54, 0.2); color: #e57373; border: 1px solid #f44336; }
+    .tag-unattempted { background: rgba(158, 158, 158, 0.2); color: #e0e0e0; border: 1px solid #9e9e9e; }
+    
+    .explanation-box { margin-top: 12px; padding: 12px; background: #1e1e1e; border-radius: 5px; border-left: 3px solid var(--primary-cyan); font-size: 0.95rem; line-height: 1.5; color: #ddd; }
+
+    /* MOBILE SPECIFIC OVERRIDES */
+    @media (max-width: 768px) {
+        .mobile-top-bar { display: flex; }
+        .palette-section { position: absolute; top: 0; right: 0; height: 100%; transform: translateX(100%); z-index: 100; box-shadow: -5px 0 15px rgba(0,0,0,0.5); }
+        .palette-section.open { transform: translateX(0); }
+        
+        .result-grid { grid-template-columns: 1fr; }
+        .stat-box.st-score { grid-column: span 1; }
+        
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            padding: 10px;
+            padding-bottom: max(10px, env(safe-area-inset-bottom));
+        }
+        .btn-save { grid-column: span 2; margin-left: 0; padding: 15px; font-size: 1.1rem; order: 1; }
+        .btn-mark { order: 2; padding: 12px; }
+        .btn-clear { order: 3; padding: 12px; }
+        .btn-prev { grid-column: span 2; order: 4; padding: 12px; }
+    }
+</style>
+</head>
+<body>
+
+<!-- VIEW 1: Landing Page -->
+<div id="view-landing" class="view active">
+    <div class="landing-container">
+        <h1>June to October</h1>
+        <div class="instructions">
+            <h3>📝 Instructions:</h3>
+            <ul>
+                <li><strong>Total Questions:</strong> 100 (Bilingual: English & Tamil).</li>
+                <li><strong>Time Allotted:</strong> 30 Minutes.</li>
+                <li><strong>Marking Scheme:</strong> +1 mark for correct answers, <strong>-0.33 marks</strong> for incorrect answers.</li>
+                <li>Questions are shuffled automatically for every attempt.</li>
+                <li>Use the Question Palette to navigate. You can Mark questions for review.</li>
+                <li>Ensure you have a stable connection. Do not refresh the page during the exam.</li>
+            </ul>
+        </div>
+        <button class="start-btn" onclick="startQuiz()">I am ready to begin</button>
+    </div>
+</div>
+
+<!-- VIEW 2: Main Quiz -->
+<div id="view-quiz" class="view">
+    
+    <div class="header">
+        <h1>Jun_October</h1>
+        <div class="timer-container" id="timer">30:00</div>
+    </div>
+
+    <!-- Mobile Explicit Top Bar -->
+    <div class="mobile-top-bar">
+        <button class="btn-toggle-top" onclick="togglePalette()">☰ Question Palette</button>
+        <button class="btn-submit-top" onclick="showSubmitConfirm()">Submit Exam</button>
+    </div>
+
+    <div class="main-container">
+        
+        <!-- Question Panel (Scrollable content + Fixed Footer) -->
+        <div class="quiz-left-panel">
+            
+            <div class="question-scroll-area">
+                <div class="q-header">
+                    <span id="q-no">Question 1</span>
+                    <span style="color: var(--text-secondary); font-size: 0.9rem;">Negative Marks: -0.33</span>
+                </div>
+                
+                <div class="question-text" id="q-text-en">Loading...</div>
+                <div class="question-tamil" id="q-text-ta">ஏற்றுகிறது...</div>
+                
+                <div class="options-list" id="options-container"></div>
+            </div>
+            
+            <!-- Fixed Action Buttons Footer -->
+            <div class="action-buttons">
+                <button class="btn btn-save" onclick="saveAndNext()">Save & Next ►</button>
+                <button class="btn btn-mark" onclick="markAndNext()">Mark & Next</button>
+                <button class="btn btn-clear" onclick="clearResponse()">Clear</button>
+                <button class="btn btn-prev" onclick="prevQuestion()">◄ Previous</button>
+            </div>
+            
+        </div>
+        
+        <!-- Collapsible Palette -->
+        <div class="palette-section" id="palette">
+            <div class="palette-header">
+                <span>Question Palette</span>
+                <button onclick="togglePalette()" class="btn btn-prev" style="padding: 5px; display: none;" id="close-palette-btn">X</button>
+            </div>
+            <div class="palette-grid" id="palette-grid"></div>
+            <div class="legend">
+                <div class="legend-item"><div class="legend-box status-2"></div> Answered</div>
+                <div class="legend-item"><div class="legend-box status-1"></div> Not Answered</div>
+                <div class="legend-item"><div class="legend-box status-0"></div> Not Visited</div>
+                <div class="legend-item"><div class="legend-box status-3"></div> Marked</div>
+                <div class="legend-item"><div class="legend-box status-4"></div> Ans & Marked</div>
+            </div>
+            <div style="padding: 15px;">
+                <button class="btn btn-submit btn-submit-desktop" onclick="showSubmitConfirm()">SUBMIT EXAM</button>
+            </div>
+        </div>
+        
+    </div>
+</div>
+
+<!-- Custom Confirmation Modal -->
+<div class="modal-overlay" id="confirm-modal">
+    <div class="modal-content">
+        <h2>Submit Exam?</h2>
+        <p>Are you sure you want to submit? You will not be able to change your answers.</p>
+        <p id="unanswered-warning" style="color: var(--color-not-answered); margin-top: 10px; font-weight: bold; display: none;"></p>
+        <div class="modal-actions">
+            <button class="btn btn-prev" onclick="closeSubmitConfirm()">No, Go Back</button>
+            <button class="btn btn-submit" style="width: auto; margin-top: 0; padding: 10px 20px;" onclick="submitExam()">Yes, Submit</button>
+        </div>
+    </div>
+</div>
+
+<!-- VIEW 3: Results & Review -->
+<div id="view-results" class="view">
+    <div class="results-container">
+        <h1 style="color: var(--primary-cyan); font-size: 2.2rem; margin-bottom: 20px;">Exam Submitted Successfully</h1>
+        
+        <div class="result-grid">
+            <div class="stat-box st-score">
+                <div>Final Score</div>
+                <h3 id="res-score">0.00</h3>
+                <div style="color: var(--text-secondary); font-size: 0.9rem;" id="out-of-text">(Out of 100)</div>
+            </div>
+            <div class="stat-box st-correct">
+                <h3 id="res-correct">0</h3>
+                <div>Correct</div>
+            </div>
+            <div class="stat-box st-wrong">
+                <h3 id="res-wrong">0</h3>
+                <div>Incorrect</div>
+            </div>
+        </div>
+        
+        <p style="font-size: 1.1rem; color: var(--text-secondary); margin-bottom: 25px;">Unattempted Questions: <strong id="res-unattempted" style="color: #fff;">0</strong></p>
+        
+        <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;" id="post-exam-actions">
+            <button class="btn btn-save" onclick="showDetailedReview()">View Detailed Review</button>
+            <button class="btn btn-prev" onclick="location.reload()">Restart Quiz</button>
+        </div>
+        
+        <!-- 3-Section Tabbed Review -->
+        <div id="detailed-review-section">
+            <h2 style="margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">Test Review</h2>
+            
+            <div class="review-tabs">
+                <button class="tab-btn" data-tab="correct" onclick="switchTab('correct')">Correct (<span id="tab-count-correct">0</span>)</button>
+                <button class="tab-btn" data-tab="wrong" onclick="switchTab('wrong')">Incorrect (<span id="tab-count-wrong">0</span>)</button>
+                <button class="tab-btn" data-tab="unattempted" onclick="switchTab('unattempted')">Unattempted (<span id="tab-count-unattempted">0</span>)</button>
+            </div>
+            
+            <div id="review-content-correct" class="tab-content"></div>
+            <div id="review-content-wrong" class="tab-content"></div>
+            <div id="review-content-unattempted" class="tab-content"></div>
+        </div>
+        
+    </div>
+</div>
+
+<script>
+const baseQuizData = [
+    // ================= JUNE 2026 (Q1 - Q16: 6 SCHEMES + 10 HIGH-VALUE CA) =================
+    // Block 1 (0, 1, 2, 3) - June Schemes
+    // 1 (a: 0)
+    {
+        qE: "In which year was the Pradhan Mantri Surakshit Matritva Abhiyaan (PMSMA) launched to provide free antenatal care to pregnant women?",
+        qT: "கர்ப்பிணிப் பெண்களுக்கு இலவசப் பேறுகாலப் பராமரிப்பு வழங்கும் பிரதான் மந்திரி சுரக்ஷித் மாத்ரித்வா அபியான் (PMSMA) எந்த ஆண்டில் தொடங்கப்பட்டது?",
+        oE: ["2016", "2014", "2018", "2020"],
+        oT: ["2016", "2014", "2018", "2020"],
+        a: 0,
+        exp: "PMSMA was launched on 9 June 2016 by the Ministry of Health and Family Welfare and completed 10 years in June 2026."
+    },
+    // 2 (a: 1)
+    {
+        qE: "Which state became the 36th State/UT to implement the Ayushman Bharat PM-JAY health assurance scheme in 2026?",
+        qT: "2026-ஆம் ஆண்டில் ஆயுஷ்மான் பாரத் பிஎம்-ஜேஏஒய் (PM-JAY) சுகாதாரத் திட்டத்தை அமல்படுத்திய 36வது மாநிலம்/யூனியன் பிரதேசம் எது?",
+        oE: ["Odisha", "West Bengal", "Delhi", "Tamil Nadu"],
+        oT: ["ஒடிசா", "மேற்கு வங்காளம்", "டெல்லி", "தமிழ்நாடு"],
+        a: 1,
+        exp: "West Bengal became the 36th State/UT to implement Ayushman Bharat PM-JAY in 2026."
+    },
+    // 3 (a: 2)
+    {
+        qE: "Mission Senehjori was launched by the Ministry of Development of North Eastern Region to promote which traditional product of Assam?",
+        qT: "வடகிழக்குப் பிராந்திய மேம்பாட்டு அமைச்சகத்தால் தொடங்கப்பட்ட 'மிஷன் சினேஹ்ஜோரி' அசாமின் எந்தப் பாரம்பரியப் பொருளை ஊக்குவிப்பதற்கானது?",
+        oE: ["Tezpur Litchi", "Assam Tea", "Muga Silk", "Bamboo Craft"],
+        oT: ["தேஜ்பூர் லிச்சி", "அசாம் தேயிலை", "முகா பட்டு", "மூங்கில் கைவினை"],
+        a: 2,
+        exp: "Mission Senehjori aims to turn Assam's Muga Silk (the world's only naturally golden silk) into a global luxury brand."
+    },
+    // 4 (a: 3)
+    {
+        qE: "Which state government launched the 'Thaaimaaman Thanga Mothira Thittam' providing a gold ring to newborn babies?",
+        qT: "புதிதாகப் பிறந்த குழந்தைகளுக்குத் தங்க மோதிரம் வழங்கும் 'தாய்மாமன் தங்க மோதிரத் திட்டத்தை' தொடங்கிய மாநில அரசு எது?",
+        oE: ["Kerala", "Andhra Pradesh", "Karnataka", "Tamil Nadu"],
+        oT: ["கேரளா", "ஆந்திரப் பிரதேசம்", "கர்நாடகா", "தமிழ்நாடு"],
+        a: 3,
+        exp: "Tamil Nadu launched the 'Thaaimaaman Thanga Mothira Thittam' (Maternal Uncle's Gold Ring Scheme)."
+    },
+
+    // Block 2 (2, 0, 3, 1) - 2 June Schemes + 2 June CA
+    // 5 (a: 2)
+    {
+        qE: "Which state government launched the 'Mukhyamantri Shikshak Cashless Chikitsa Yojana' offering ₹5 lakh cashless treatment per year for eligible teachers?",
+        qT: "தகுதியுள்ள ஆசிரியர்களுக்கு ஆண்டுக்கு ₹5 லட்சம் கட்டணமில்லா சிகிச்சை அளிக்கும் 'முதலமைச்சர் ஆசிரியர் கட்டணமில்லா சிகிச்சைத் திட்டத்தை' தொடங்கிய மாநிலம் எது?",
+        oE: ["Bihar", "Madhya Pradesh", "Uttar Pradesh", "Rajasthan"],
+        oT: ["பீகார்", "மத்தியப் பிரதேசம்", "உத்தரப் பிரதேசம்", "ராஜஸ்தான்"],
+        a: 2,
+        exp: "Uttar Pradesh launched the Mukhyamantri Shikshak Cashless Chikitsa Yojana for eligible teachers."
+    },
+    // 6 (a: 0)
+    {
+        qE: "Which Union Ministry launched the Prime Minister Research Chair (PMRC) Scheme 2026 to attract Indian-origin researchers and scientists?",
+        qT: "இந்திய வம்சாவளி ஆராய்ச்சியாளர்கள் மற்றும் விஞ்ஞானிகளை ஈர்க்கும் பிரதமர் ஆராய்ச்சி இருக்கை (PMRC) திட்டம் 2026-ஐத் தொடங்கிய மத்திய அமைச்சகம் எது?",
+        oE: ["Ministry of Education", "Ministry of Science and Technology", "Ministry of Finance", "Ministry of External Affairs"],
+        oT: ["மத்திய கல்வி அமைச்சகம்", "அறிவியல் மற்றும் தொழில்நுட்ப அமைச்சகம்", "நிதி அமைச்சகம்", "வெளியுறவு அமைச்சகம்"],
+        a: 0,
+        exp: "The Ministry of Education launched the Prime Minister Research Chair (PMRC) Scheme 2026."
+    },
+    // 7 (a: 3)
+    {
+        qE: "What is India's rank in the Global Peace Index 2026 released by the Institute for Economics and Peace?",
+        qT: "பொருளாதாரம் மற்றும் அமைதிக்கான நிறுவனம் வெளியிட்ட 2026 உலக அமைதி குறியீட்டில் இந்தியாவின் தரவரிசை என்ன?",
+        oE: ["111th", "115th", "121st", "127th"],
+        oT: ["111வது", "115வது", "121வது", "127வது"],
+        a: 3,
+        exp: "India ranked 127th in the Global Peace Index 2026, while Iceland ranked 1st."
+    },
+    // 8 (a: 1)
+    {
+        qE: "Who won the Men's Singles title at the 2026 French Open tennis tournament?",
+        qT: "2026 பிரெஞ்சு ஓபன் டென்னிஸ் தொடரில் ஆடவர் ஒற்றையர் பட்டத்தை வென்றவர் யார்?",
+        oE: ["Jannik Sinner", "Alexander Zverev", "Carlos Alcaraz", "Novak Djokovic"],
+        oT: ["ஜானிக் சின்னர்", "அலெக்சாண்டர் ஸ்வெரெவ்", "கார்லோஸ் அல்கராஸ்", "நோவக் ஜோகோவிச்"],
+        a: 1,
+        exp: "Germany's Alexander Zverev won the 2026 French Open Men's Singles title, while Russia's Mirra Andreeva won Women's Singles."
+    },
+
+    // Block 3 (1, 3, 0, 2) - June CA
+    // 9 (a: 1)
+    {
+        qE: "Which country hosted the 52nd G7 Summit 2026 in Évian, where Prime Minister Narendra Modi participated as a guest?",
+        qT: "பிரதமர் நரேந்திர மோடி விருந்தினராகப் பங்கேற்ற 52வது ஜி7 உச்சிமாநாடு 2026-ஐ நடத்திய நாடு எது?",
+        oE: ["Italy", "France", "Germany", "Japan"],
+        oT: ["இத்தாலி", "பிரான்ஸ்", "ஜெர்மனி", "ஜப்பான்"],
+        a: 1,
+        exp: "France hosted the 52nd G7 Summit 2026 in Évian, chaired by President Emmanuel Macron."
+    },
+    // 10 (a: 3)
+    {
+        qE: "Which Indian institute topped among Indian institutions in the QS World University Rankings 2027?",
+        qT: "QS உலகப் பல்கலைக்கழகத் தரவரிசை 2027-இல் இந்திய நிறுவனங்களில் முதலிடம் பிடித்த கல்வி நிறுவனம் எது?",
+        oE: ["IIT Bombay", "IISc Bengaluru", "IIT Madras", "IIT Delhi"],
+        oT: ["ஐஐடி பம்பாய்", "ஐஐஎஸ்சி பெங்களூரு", "ஐஐடி மெட்ராஸ்", "ஐஐடி டெல்லி"],
+        a: 3,
+        exp: "IIT Delhi (global rank 118th) topped among Indian institutions in QS World University Rankings 2027, followed by IIT Bombay (134th)."
+    },
+    // 11 (a: 0)
+    {
+        qE: "Who became the first Indian to win the Norway Chess 2026 Open title in Oslo?",
+        qT: "ஒஸ்லோவில் நடைபெற்ற 2026 நார்வே செஸ் தொடரில் பட்டம் வென்ற முதல் இந்தியர் யார்?",
+        oE: ["R. Praggnanandhaa", "Gukesh D", "Arjun Erigaisi", "Ethan Vaz"],
+        oT: ["ஆர். பிரக்ஞானந்தா", "குகேஷ் டி", "அர்ஜுன் எரிகைசி", "ஈதன் வாஸ்"],
+        a: 0,
+        exp: "R. Praggnanandhaa became the first Indian to win the Norway Chess title in 2026."
+    },
+    // 12 (a: 2)
+    {
+        qE: "In which state is Jai Prakash Narayan Bird Sanctuary (Surha Tal), which became India's 100th Ramsar Site, located?",
+        qT: "இந்தியாவின் 100வது ராம்சார் தளமாக மாறிய ஜெயப்பிரகாஷ் நாராயண் பறவைகள் சரணாலயம் (சுர்ஹா தால்) எந்த மாநிலத்தில் உள்ளது?",
+        oE: ["Bihar", "Rajasthan", "Uttar Pradesh", "Gujarat"],
+        oT: ["பீகார்", "ராஜஸ்தான்", "உத்தரப் பிரதேசம்", "குஜராத்"],
+        a: 2,
+        exp: "Jai Prakash Narayan Bird Sanctuary (Surha Tal) in Ballia district, Uttar Pradesh became India's 100th Ramsar Site."
+    },
+
+    // Block 4 (3, 2, 1, 0) - June CA
+    // 13 (a: 3)
+    {
+        qE: "Which country became the first Central Asian nation to join the BRICS-led New Development Bank (NDB)?",
+        qT: "பிரிக்ஸ் அமைப்பின் புதிய வளர்ச்சி வங்கியில் (NDB) இணைந்த முதல் மத்திய ஆசிய நாடு எது?",
+        oE: ["Kazakhstan", "Kyrgyzstan", "Tajikistan", "Uzbekistan"],
+        oT: ["கஜகஸ்தான்", "கிர்கிஸ்தான்", "தஜிகிஸ்தான்", "உஸ்பெகிஸ்தான்"],
+        a: 3,
+        exp: "Uzbekistan became the 10th member and the first Central Asian member of the New Development Bank."
+    },
+    // 14 (a: 2)
+    {
+        qE: "In which city was the main event of International Yoga Day 2026 celebrated on 21 June with the theme 'Yoga for Healthy Ageing'?",
+        qT: "'ஆரோக்கியமான முதுமைக்கான யோகா' என்ற கருப்பொருளுடன் 2026 சர்வதேச யோகா தினத்தின் முக்கிய நிகழ்வு எந்த நகரத்தில் கொண்டாடப்பட்டது?",
+        oE: ["New Delhi", "Ahmedabad", "Kolkata", "Jaipur"],
+        oT: ["புதுடெல்லி", "அகமதாபாத்", "கொல்கத்தா", "ஜெய்ப்பூர்"],
+        a: 2,
+        exp: "The main event of International Yoga Day 2026 (21 June) was held in Kolkata."
+    },
+    // 15 (a: 1)
+    {
+        qE: "Which organisation developed the indigenous 'RudraM-II' air-to-surface missile flight-tested from a Sukhoi-30 MKI?",
+        qT: "சுகோய்-30 எம்கேஐ போர் விமானத்திலிருந்து வெற்றிகரமாகச் சோதிக்கப்பட்ட உள்நாட்டு 'ருத்ரம்-II' ஏவுகணையை உருவாக்கிய அமைப்பு எது?",
+        oE: ["ISRO", "DRDO", "HAL", "BEL"],
+        oT: ["இஸ்ரோ", "டிஆர்டிஓ", "எச்ஏஎல்", "பிஇஎல்"],
+        a: 1,
+        exp: "DRDO developed the indigenous RudraM-II air-to-surface missile."
+    },
+    // 16 (a: 0)
+    {
+        qE: "On which date is 'Samvidhaan Hatya Diwas' (Constitution Murder Day) observed every year in India?",
+        qT: "இந்தியாவில் ஒவ்வொரு ஆண்டும் 'சம்விதான் ஹத்யா திவாஸ்' எந்தத் தேதியில் அனுசரிக்கப்படுகிறது?",
+        oE: ["25 June", "5 June", "19 June", "21 June"],
+        oT: ["ஜூன் 25", "ஜூன் 5", "ஜூன் 19", "ஜூன் 21"],
+        a: 0,
+        exp: "Samvidhaan Hatya Diwas is observed on 25 June to mark the declaration of the 1975 National Emergency."
+    },
+
+    // ================= JULY 2026 (Q17 - Q32: 6 SCHEMES + 10 HIGH-VALUE CA) =================
+    // Block 5 (0, 2, 1, 3) - July Schemes
+    // 17 (a: 0)
+    {
+        qE: "What is the total financial outlay approved by the Union Cabinet for the BHAVYA Rasayan Scheme to establish three dedicated chemical parks?",
+        qT: "மூன்று பிரத்யேக இரசாயனப் பூங்காக்களை அமைப்பதற்கான பவ்யா ரசாயன் திட்டத்திற்கு மத்திய அமைச்சரவை அங்கீகரித்த மொத்த நிதி ஒதுக்கீடு எவ்வளவு?",
+        oE: ["₹3,030 Crore", "₹5,070 Crore", "₹7,200 Crore", "₹1,856 Crore"],
+        oT: ["₹3,030 கோடி", "₹5,070 கோடி", "₹7,200 கோடி", "₹1,856 கோடி"],
+        a: 0,
+        exp: "The Union Cabinet approved ₹3,030 Crore for the Bharat Audyogik Vikas Yojana Rasayan (BHAVYA Rasayan) Scheme."
+    },
+    // 18 (a: 2)
+    {
+        qE: "What is the total budget outlay approved for the Mobile Phone Manufacturing Scheme (MPMS) from FY 2026–27 to FY 2030–31?",
+        qT: "2026–27 முதல் 2030–31 வரை கைபேசி உற்பத்தித் திட்டத்திற்கு (MPMS) அங்கீகரிக்கப்பட்ட மொத்த பட்ஜெட் ஒதுக்கீடு எவ்வளவு?",
+        oE: ["₹36,441 Crore", "₹53,428 Crore", "₹62,500 Crore", "₹95,692 Crore"],
+        oT: ["₹36,441 கோடி", "₹53,428 கோடி", "₹62,500 கோடி", "₹95,692 கோடி"],
+        a: 2,
+        exp: "The Mobile Phone Manufacturing Scheme (MPMS) was approved with an outlay of ₹62,500 Crore, replacing PLI-LSEM."
+    },
+    // 19 (a: 1)
+    {
+        qE: "Which ₹60,000-crore scheme was launched by the Ministry of Skill Development and Entrepreneurship to modernise 1,000 government ITIs?",
+        qT: "1,000 அரசு தொழிற்பயிற்சி நிலையங்களை (ITIs) நவீனமயமாக்க ₹60,000 கோடி மதிப்பீட்டில் தொடங்கப்பட்ட திட்டம் எது?",
+        oE: ["PM-SSY", "PM-SETU", "PM-VGSY", "PM-VBRY"],
+        oT: ["பிஎம்-எஸ்எஸ்ஒய்", "பிஎம்-சேது", "பிஎம்-விஜிஎஸ்ஒய்", "பிஎம்-விபிஆர்ஒய்"],
+        a: 1,
+        exp: "PM-SETU (Pradhan Mantri Skilling and Employability Transformation through Upgraded ITIs) aims to modernise 1,000 government ITIs."
+    },
+    // 20 (a: 3)
+    {
+        qE: "What is the total financial outlay approved by the Union Cabinet for the Semicon 2.0 Scheme?",
+        qT: "செமிகான் 2.0 திட்டத்திற்கு மத்திய அமைச்சரவை அங்கீகரித்த மொத்த நிதி ஒதுக்கீடு எவ்வளவு?",
+        oE: ["₹60,000 Crore", "₹84,084 Crore", "₹95,692 Crore", "₹1,27,500 Crore"],
+        oT: ["₹60,000 கோடி", "₹84,084 கோடி", "₹95,692 கோடி", "₹1,27,500 கோடி"],
+        a: 3,
+        exp: "The Union Cabinet approved ₹1,27,500 Crore for the Semicon 2.0 Scheme to accelerate India's semiconductor ecosystem."
+    },
+
+    // Block 6 (1, 0, 3, 2) - 2 July Schemes + 2 July CA
+    // 21 (a: 1)
+    {
+        qE: "Which state government launched the 'DWEEPTI Yojana' to empower rural women as 'Solar Didis'?",
+        qT: "கிராமப்புறப் பெண்களை 'சோலார் தீதி'களாக மேம்படுத்த 'துவீப்தி யோஜனா' திட்டத்தைத் தொடங்கிய மாநில அரசு எது?",
+        oE: ["Jharkhand", "Chhattisgarh", "Odisha", "Madhya Pradesh"],
+        oT: ["ஜார்க்கண்ட்", "சத்தீஸ்கர்", "ஒடிசா", "மத்தியப் பிரதேசம்"],
+        a: 1,
+        exp: "Chhattisgarh launched the DWEEPTI Yojana to promote women-led solar entrepreneurship."
+    },
+    // 22 (a: 0)
+    {
+        qE: "How much monthly financial assistance is provided to eligible women under the Delhi Lakshmi Yojana (renamed from Mahila Samriddhi Yojana)?",
+        qT: "டெல்லி லட்சுமி யோஜனா திட்டத்தின் கீழ் தகுதியுள்ள பெண்களுக்கு வழங்கப்படும் மாதாந்திர நிதியுதவி எவ்வளவு?",
+        oE: ["₹2,500", "₹1,500", "₹3,000", "₹2,000"],
+        oT: ["₹2,500", "₹1,500", "₹3,000", "₹2,000"],
+        a: 0,
+        exp: "Delhi Lakshmi Yojana provides ₹2,500 per month to eligible women aged 21 to 60 years."
+    },
+    // 23 (a: 3)
+    {
+        qE: "In which Indian state is Sarnath, which became India's 45th UNESCO World Heritage Site, located?",
+        qT: "இந்தியாவின் 45வது யுனெஸ்கோ உலகப் பாரம்பரியத் தளமாக மாறிய சாரநாத் எந்த இந்திய மாநிலத்தில் அமைந்துள்ளது?",
+        oE: ["Bihar", "Madhya Pradesh", "Assam", "Uttar Pradesh"],
+        oT: ["பீகார்", "மத்தியப் பிரதேசம்", "அசாம்", "உத்தரப் பிரதேசம்"],
+        a: 3,
+        exp: "The ancient Buddhist site of Sarnath in Varanasi, Uttar Pradesh became India's 45th UNESCO World Heritage Site."
+    },
+    // 24 (a: 2)
+    {
+        qE: "Which country won the 23rd FIFA World Cup 2026 by defeating Argentina in the final?",
+        qT: "இறுதிப் போட்டியில் அர்ஜென்டினாவை வீழ்த்தி 23வது ஃபிஃபா உலகக் கோப்பை 2026 பட்டத்தை வென்ற நாடு எது?",
+        oE: ["France", "Brazil", "Spain", "Germany"],
+        oT: ["பிரான்ஸ்", "பிரேசில்", "ஸ்பெயின்", "ஜெர்மனி"],
+        a: 2,
+        exp: "Spain won its 2nd FIFA World Cup title by defeating Argentina at MetLife Stadium, New Jersey."
+    },
+
+    // Block 7 (3, 1, 2, 0) - July CA
+    // 25 (a: 3)
+    {
+        qE: "Which country won the ICC Women's T20 World Cup 2026 held in England?",
+        qT: "இங்கிலாந்தில் நடைபெற்ற 2026 ஐசிசி மகளிர் டி20 உலகக் கோப்பையை வென்ற நாடு எது?",
+        oE: ["England", "India", "New Zealand", "Australia"],
+        oT: ["இங்கிலாந்து", "இந்தியா", "நியூசிலாந்து", "ஆஸ்திரேலியா"],
+        a: 3,
+        exp: "Australia defeated England to win its 7th ICC Women's T20 World Cup title."
+    },
+    // 26 (a: 1)
+    {
+        qE: "Who won the 2026 Wimbledon Men's Singles title by defeating Alexander Zverev?",
+        qT: "அலெக்சாண்டர் ஸ்வெரெவை வீழ்த்தி 2026 விம்பிள்டன் ஆடவர் ஒற்றையர் பட்டத்தை வென்றவர் யார்?",
+        oE: ["Carlos Alcaraz", "Jannik Sinner", "Novak Djokovic", "Daniil Medvedev"],
+        oT: ["கார்லோஸ் அல்கராஸ்", "ஜானிக் சின்னர்", "நோவக் ஜோகோவிச்", "டேனியல் மெத்வதேவ்"],
+        a: 1,
+        exp: "Italy's Jannik Sinner won the 2026 Wimbledon Men's Singles title, while Linda Nosková won Women's Singles."
+    },
+    // 27 (a: 2)
+    {
+        qE: "Which film won the Best Feature Film award at the 72nd National Film Awards?",
+        qT: "72வது தேசிய திரைப்பட விருதுகளில் சிறந்த திரைப்படத்திற்கான விருதை வென்ற திரைப்படம் எது?",
+        oE: ["Kalki 2898 AD", "Amaran", "Article 370", "Srikanth"],
+        oT: ["கல்கி 2898 ஏடி", "அமரன்", "ஆர்ட்டிகிள் 370", "ஸ்ரீகாந்த்"],
+        a: 2,
+        exp: "'Article 370' won the Best Feature Film award at the 72nd National Film Awards."
+    },
+    // 28 (a: 0)
+    {
+        qE: "Who was awarded the 60th Jnanpith Award for 2025?",
+        qT: "2025-ஆம் ஆண்டிற்கான 60வது ஞானபீட விருது யாருக்கு வழங்கப்பட்டது?",
+        oE: ["R. Vairamuthu", "Vinod Kumar Shukla", "Dr. Ramkumar Mukhopadhyay", "Ajit Doval"],
+        oT: ["ஆர். வைரமுத்து", "வினோத் குமார் சுக்லா", "டாக்டர் ராம்குமார் முகோபாத்யாய்", "அஜித் தோவல்"],
+        a: 0,
+        exp: "Tamil poet and lyricist R. Vairamuthu was awarded the 60th Jnanpith Award for 2025."
+    },
+
+    // Block 8 (2, 3, 0, 1) - July CA
+    // 29 (a: 2)
+    {
+        qE: "What is the name of India's first privately developed orbital rocket built by Skyroot Aerospace?",
+        qT: "ஸ்கைரூட் ஏரோஸ்பேஸ் நிறுவனத்தால் உருவாக்கப்பட்ட இந்தியாவின் முதல் தனியார் சுற்றுப்பாதை ராக்கெட்டின் பெயர் என்ன?",
+        oE: ["Vikram-S", "SOLVE", "Vikram-1", "BOHR"],
+        oT: ["விக்ரம்-எஸ்", "சால்வ்", "விக்ரம்-1", "போர்"],
+        a: 2,
+        exp: "Vikram-1 (Mission: Aagaman) is India's first privately developed orbital rocket."
+    },
+    // 30 (a: 3)
+    {
+        qE: "What is the name of India's first hydrogen-powered train flagged off by PM Narendra Modi in Haryana?",
+        qT: "ஹரியானாவில் பிரதமர் நரேந்திர மோடியால் கொடியசைத்துத் தொடங்கி வைக்கப்பட்ட இந்தியாவின் முதல் ஹைட்ரஜன் ரயிலின் பெயர் என்ன?",
+        oE: ["Vande Green Express", "Bharat Hydrogen Rail", "Haryana Green Express", "NaMo Green Rail"],
+        oT: ["வந்தே கிரீன் எக்ஸ்பிரஸ்", "பாரத் ஹைட்ரஜன் ரயில்", "ஹரியானா கிரீன் எக்ஸ்பிரஸ்", "நமோ கிரீன் ரயில்"],
+        a: 3,
+        exp: "NaMo Green Rail is India's first hydrogen-powered train operating on the Jind–Sonipat route in Haryana."
+    },
+    // 31 (a: 0)
+    {
+        qE: "Which state became the fourth state in India to pass the Uniform Civil Code (UCC) Bill after Uttarakhand, Gujarat, and Assam?",
+        qT: "உத்தரகாண்ட், குஜராத் மற்றும் அசாம் ஆகிய மாநிலங்களுக்குப் பிறகு பொது சிவில் சட்ட மசோதாவை நிறைவேற்றிய நான்காவது மாநிலம் எது?",
+        oE: ["Madhya Pradesh", "Uttar Pradesh", "Maharashtra", "Rajasthan"],
+        oT: ["மத்தியப் பிரதேசம்", "உத்தரப் பிரதேசம்", "மகாராஷ்டிரா", "ராஜஸ்தான்"],
+        a: 0,
+        exp: "Madhya Pradesh became the 4th state to pass the Uniform Civil Code Bill."
+    },
+    // 32 (a: 1)
+    {
+        qE: "On which date is 'International Tiger Day' celebrated every year?",
+        qT: "ஒவ்வொரு ஆண்டும் 'சர்வதேச புலிகள் தினம்' எந்தத் தேதியில் கொண்டாடப்படுகிறது?",
+        oE: ["22 July", "29 July", "26 July", "1 July"],
+        oT: ["ஜூலை 22", "ஜூலை 29", "ஜூலை 26", "ஜூலை 1"],
+        a: 1,
+        exp: "International Tiger Day is celebrated annually on 29 July."
+    },
+
+    // ================= AUGUST 2026 (Q33 - Q48: 6 SCHEMES + 10 HIGH-VALUE CA) =================
+    // Block 9 (0, 3, 2, 1) - August Schemes
+    // 33 (a: 0)
+    {
+        qE: "To which sector is the ₹84,084-crore 'Samudra Manthan' scheme approved by the Union Cabinet related?",
+        qT: "மத்திய அமைச்சரவையால் ₹84,084 கோடி மதிப்பீட்டில் அங்கீகரிக்கப்பட்ட 'சமுத்திர மந்தன்' திட்டம் எந்தத் துறையுடன் தொடர்புடையது?",
+        oE: ["Offshore Oil and Gas Exploration", "Deep Sea Fishing", "Coastal Tourism", "Port Electrification"],
+        oT: ["கடல்சார் எண்ணெய் மற்றும் எரிவாயு ஆய்வு", "ஆழ்கடல் மீன்பிடிப்பு", "கடலோர சுற்றுலா", "துறைமுக மின்மயமாக்கல்"],
+        a: 0,
+        exp: "Samudra Manthan is India's National Offshore Exploration Scheme under the Ministry of Petroleum & Natural Gas."
+    },
+    // 34 (a: 3)
+    {
+        qE: "What is the floating solar capacity target set under the Pradhan Mantri Surya Sarovar Yojana (PM-SSY)?",
+        qT: "பிரதான் மந்திரி சூர்ய சரோவர் யோஜனா (PM-SSY) திட்டத்தின் கீழ் நிர்ணயிக்கப்பட்ட மிதக்கும் சூரிய மின்சக்தி இலக்கு எவ்வளவு?",
+        oE: ["1,000 MW", "2,500 MW", "10,000 MW", "5,000 MW"],
+        oT: ["1,000 மெகாவாட்", "2,500 மெகாவாட்", "10,000 மெகாவாட்", "5,000 மெகாவாட்"],
+        a: 3,
+        exp: "PM-SSY has an outlay of ₹5,070 Crore and targets 5,000 MW of floating solar PV installation."
+    },
+    // 35 (a: 2)
+    {
+        qE: "What is the combined outlay approved for the Expanded Khelo India Scheme and Enhanced ANSF from 2026–27 to 2030–31?",
+        qT: "2026–27 முதல் 2030–31 வரை விரிவுபடுத்தப்பட்ட கேலோ இந்தியா திட்டம் மற்றும் ANSF-க்கான மொத்த நிதி ஒதுக்கீடு எவ்வளவு?",
+        oE: ["₹23,731 Crore", "₹53,428 Crore", "₹36,441 Crore", "₹11,900 Crore"],
+        oT: ["₹23,731 கோடி", "₹53,428 கோடி", "₹36,441 கோடி", "₹11,900 கோடி"],
+        a: 2,
+        exp: "The combined outlay for the Expanded Khelo India Scheme and Enhanced ANSF is ₹36,441 Crore."
+    },
+    // 36 (a: 1)
+    {
+        qE: "Which state government launched the 'Annapoorani Super Six Scheme' providing three free LPG cylinders per year in its first phase?",
+        qT: "முதல் கட்டத்தில் ஆண்டுக்கு மூன்று இலவச சமையல் எரிவாயு உருளைகள் வழங்கும் 'அன்னபூரணி சூப்பர் சிக்ஸ் திட்டத்தை' தொடங்கிய மாநிலம் எது?",
+        oE: ["Andhra Pradesh", "Tamil Nadu", "Karnataka", "Kerala"],
+        oT: ["ஆந்திரப் பிரதேசம்", "தமிழ்நாடு", "கர்நாடகா", "கேரளா"],
+        a: 1,
+        exp: "Tamil Nadu Chief Minister C. Joseph Vijay launched the Annapoorani Super Six Scheme."
+    },
+
+    // Block 10 (1, 2, 0, 3) - 2 August Schemes + 2 August CA
+    // 37 (a: 1)
+    {
+        qE: "In which year was the 'Pradhan Mantri Jan Dhan Yojana' (PMJDY), which completed 12 years in August 2026, launched?",
+        qT: "ஆகஸ்ட் 2026-இல் 12 ஆண்டுகளை நிறைவு செய்த 'பிரதான் மந்திரி ஜன் தன் யோஜனா' (PMJDY) எந்த ஆண்டில் தொடங்கப்பட்டது?",
+        oE: ["2015", "2014", "2016", "2018"],
+        oT: ["2015", "2014", "2016", "2018"],
+        a: 1,
+        exp: "PMJDY was launched on 28 August 2014 by PM Narendra Modi under the Ministry of Finance."
+    },
+    // 38 (a: 2)
+    {
+        qE: "What is the total outlay approved in 2026 for the GOBARdhan Scheme (FY 2026–27 to FY 2035–36) to promote Compressed Biogas?",
+        qT: "அழுத்தப்பட்ட உயிரி எரிவாயுவை (CBG) ஊக்குவிக்கும் கோபர்தன் திட்டத்திற்கு 2026-இல் அங்கீகரிக்கப்பட்ட மொத்த நிதி ஒதுக்கீடு எவ்வளவு?",
+        oE: ["₹7,200 Crore", "₹15,000 Crore", "₹23,731 Crore", "₹33,660 Crore"],
+        oT: ["₹7,200 கோடி", "₹15,000 கோடி", "₹23,731 கோடி", "₹33,660 கோடி"],
+        a: 2,
+        exp: "The Union Cabinet approved ₹23,731 Crore for the GOBARdhan Scheme under the Ministry of Petroleum & Natural Gas."
+    },
+    // 39 (a: 0)
+    {
+        qE: "How many total medals did India win at the 23rd Commonwealth Games 2026 held in Glasgow, Scotland?",
+        qT: "ஸ்காட்லாந்தின் கிளாஸ்கோவில் நடைபெற்ற 23வது காமன்வெல்த் விளையாட்டுப் போட்டிகள் 2026-இல் இந்தியா மொத்தம் எத்தனை பதக்கங்களை வென்றது?",
+        oE: ["39", "45", "52", "61"],
+        oT: ["39", "45", "52", "61"],
+        a: 0,
+        exp: "India finished 4th at the 2026 Commonwealth Games with 39 medals (13 Gold, 17 Silver, and 9 Bronze)."
+    },
+    // 40 (a: 3)
+    {
+        qE: "Which Indian city has been confirmed as the host city for the centenary 2030 Commonwealth Games?",
+        qT: "2030 நூற்றாண்டு காமன்வெல்த் விளையாட்டுப் போட்டிகளை நடத்தவுள்ள இந்திய நகரம் எது?",
+        oE: ["New Delhi", "Mumbai", "Bengaluru", "Ahmedabad"],
+        oT: ["புதுடெல்லி", "மும்பை", "பெங்களூரு", "அகமதாபாத்"],
+        a: 3,
+        exp: "Ahmedabad, Gujarat was confirmed as the host city for the 2030 Commonwealth Games."
+    },
+
+    // Block 11 (2, 0, 1, 3) - August CA
+    // 41 (a: 2)
+    {
+        qE: "In which state is Glaw Lake, which became India's 101st Ramsar Site, located?",
+        qT: "இந்தியாவின் 101வது ராம்சார் தளமாக அறிவிக்கப்பட்ட கிளா ஏரி (Glaw Lake) எந்த மாநிலத்தில் அமைந்துள்ளது?",
+        oE: ["Assam", "Sikkim", "Arunachal Pradesh", "Mizoram"],
+        oT: ["அசாம்", "சிக்கிம்", "அருணாச்சலப் பிரதேசம்", "மிசோரம்"],
+        a: 2,
+        exp: "Glaw Lake in Lohit district became Arunachal Pradesh's first and India's 101st Ramsar Site."
+    },
+    // 42 (a: 0)
+    {
+        qE: "Which football club won the Durand Cup 2026 title by defeating Mohun Bagan?",
+        qT: "மோகன் பகானை வீழ்த்தி 2026 டூரண்ட் கோப்பை கால்பந்துப் பட்டத்தை வென்ற அணி எது?",
+        oE: ["East Bengal", "NorthEast United", "Bengaluru FC", "Kerala Blasters"],
+        oT: ["ஈஸ்ட் பெங்கால்", "நார்த்ஈஸ்ட் யுனைடெட்", "பெங்களூரு எஃப்சி", "கேரளா பிளாஸ்டர்ஸ்"],
+        a: 0,
+        exp: "East Bengal won its 17th Durand Cup title in 2026."
+    },
+    // 43 (a: 1)
+    {
+        qE: "How many sports personalities were selected for the Arjuna Award 2025?",
+        qT: "2025-ஆம் ஆண்டிற்கான அர்ஜுனா விருதுக்கு எத்தனை விளையாட்டு ஆளுமைகள் தேர்ந்தெடுக்கப்பட்டனர்?",
+        oE: ["15", "17", "21", "25"],
+        oT: ["15", "17", "21", "25"],
+        a: 1,
+        exp: "17 sports personalities were selected for the Arjuna Award 2025."
+    },
+    // 44 (a: 3)
+    {
+        qE: "Which Indian city will get India's first dedicated Quantum and Artificial Intelligence University Campus?",
+        qT: "இந்தியாவின் முதல் பிரத்யேக குவாண்டம் மற்றும் செயற்கை நுண்ணறிவுப் பல்கலைக்கழக வளாகம் எந்த நகரத்தில் அமையவுள்ளது?",
+        oE: ["Hyderabad", "Bengaluru", "Pune", "Amaravati"],
+        oT: ["ஹைதராபாத்", "பெங்களூரு", "புனே", "அமராவதி"],
+        a: 3,
+        exp: "Amaravati in Andhra Pradesh will host India's first dedicated Quantum and AI University Campus."
+    },
+
+    // Block 12 (3, 0, 2, 1) - August CA
+    // 45 (a: 3)
+    {
+        qE: "At which IIT was the AI-powered 'Param Pragya' supercomputing facility inaugurated by PM Narendra Modi?",
+        qT: "பிரதமர் நரேந்திர மோடியால் 'பரம் பிரக்யா' செயற்கை நுண்ணறிவு மீக்கணினி எந்த ஐஐடி-யில் தொடங்கி வைக்கப்பட்டது?",
+        oE: ["IIT Madras", "IIT Bombay", "IIT Kanpur", "IIT Delhi"],
+        oT: ["ஐஐடி மெட்ராஸ்", "ஐஐடி பம்பாய்", "ஐஐடி கான்பூர்", "ஐஐடி டெல்லி"],
+        a: 3,
+        exp: "The 'Param Pragya' supercomputer was established at IIT Delhi."
+    },
+    // 46 (a: 0)
+    {
+        qE: "Which port in Tamil Nadu became India's first Scope-2 emission-free major port?",
+        qT: "இந்தியாவின் முதல் ஸ்கோப்-2 உமிழ்வற்ற பெரிய துறைமுகமாக மாறிய தமிழ்நாட்டுத் துறைமுகம் எது?",
+        oE: ["V. O. Chidambaranar Port", "Chennai Port", "Kamarajar Port", "Nagapattinam Port"],
+        oT: ["வ. உ. சிதம்பரனார் துறைமுகம்", "சென்னை துறைமுகம்", "காமராஜர் துறைமுகம்", "நாகப்பட்டினம் துறைமுகம்"],
+        a: 0,
+        exp: "V. O. Chidambaranar Port (Tamil Nadu) became India's first Scope-2 emission-free major port."
+    },
+    // 47 (a: 2)
+    {
+        qE: "On which date is 'National Space Day' celebrated every year in India to mark the Chandrayaan-3 lunar landing?",
+        qT: "சந்திரயான்-3 நிலவில் தரையிறங்கியதைக் குறிக்கும் வகையில் இந்தியாவில் ஒவ்வொரு ஆண்டும் 'தேசிய விண்வெளி தினம்' எந்தத் தேதியில் கொண்டாடப்படுகிறது?",
+        oE: ["7 August", "15 August", "23 August", "29 August"],
+        oT: ["ஆகஸ்ட் 7", "ஆகஸ்ட் 15", "ஆகஸ்ட் 23", "ஆகஸ்ட் 29"],
+        a: 2,
+        exp: "National Space Day is celebrated on 23 August every year."
+    },
+    // 48 (a: 1)
+    {
+        qE: "Which state received the Best State Award for Organ Donation in 2026?",
+        qT: "2026-ஆம் ஆண்டில் உடல் உறுப்பு தானத்திற்கான சிறந்த மாநில விருதைப் பெற்ற மாநிலம் எது?",
+        oE: ["Telangana", "Tamil Nadu", "Maharashtra", "Karnataka"],
+        oT: ["தெலங்கானா", "தமிழ்நாடு", "மகாராஷ்டிரா", "கர்நாடகா"],
+        a: 1,
+        exp: "Tamil Nadu topped deceased organ donors (266) and received the Best State Award for Organ Donation in 2026."
+    },
+
+    // ================= SEPTEMBER 2026 (Q49 - Q64: 6 SCHEMES + 10 HIGH-VALUE CA) =================
+    // Block 13 (0, 1, 3, 2) - September Schemes
+    // 49 (a: 0)
+    {
+        qE: "Which State/UT government approved the 'DURGA Scheme' to provide 1,300 pink electric autos for women and transgender persons?",
+        qT: "பெண்கள் மற்றும் திருநங்கைகளுக்கு 1,300 இளஞ்சிவப்பு மின்சார ஆட்டோக்களை வழங்கும் 'துர்கா திட்டத்திற்கு' ஒப்புதல் அளித்த மாநிலம்/யூனியன் பிரதேசம் எது?",
+        oE: ["Delhi", "Maharashtra", "Tamil Nadu", "Gujarat"],
+        oT: ["டெல்லி", "மகாராஷ்டிரா", "தமிழ்நாடு", "குஜராத்"],
+        a: 0,
+        exp: "The Delhi government approved the DURGA Scheme providing 1,170 pink e-autos for women and 130 for transgender persons."
+    },
+    // 50 (a: 1)
+    {
+        qE: "Under which Union Ministry is the PM Vishwakarma Scheme—which completed 3 years with 30 lakh registered artisans—implemented?",
+        qT: "30 லட்சம் கைவினைஞர்கள் பதிவுடன் 3 ஆண்டுகளை நிறைவு செய்த பிஎம் விஸ்வகர்மா திட்டம் எந்த மத்திய அமைச்சகத்தின் கீழ் செயல்படுத்தப்படுகிறது?",
+        oE: ["Ministry of Textiles", "Ministry of MSME", "Ministry of Rural Development", "Ministry of Commerce"],
+        oT: ["ஜவுளி அமைச்சகம்", "குறு, சிறு மற்றும் நடுத்தரத் தொழில் அமைச்சகம்", "ஊரக வளர்ச்சி அமைச்சகம்", "வர்த்தக அமைச்சகம்"],
+        a: 1,
+        exp: "PM Vishwakarma Scheme was launched on 17 September 2023 under the Ministry of Micro, Small & Medium Enterprises (MSME)."
+    },
+    // 51 (a: 3)
+    {
+        qE: "In which year was the Pradhan Mantri Khanij Kshetra Kalyan Yojana (PMKKKY) launched by the Ministry of Mines for mining-affected areas?",
+        qT: "சுரங்கத்தால் பாதிக்கப்பட்ட பகுதிகளின் நலனுக்காக மத்திய சுரங்க அமைச்சகத்தால் பிரதான் மந்திரி கனிஜ் க்ஷேத்ர கல்யாண் யோஜனா (PMKKKY) எந்த ஆண்டில் தொடங்கப்பட்டது?",
+        oE: ["2014", "2018", "2020", "2015"],
+        oT: ["2014", "2018", "2020", "2015"],
+        a: 3,
+        exp: "PMKKKY was launched on 17 September 2015 and is implemented through District Mineral Foundations (DMFs)."
+    },
+    // 52 (a: 2)
+    {
+        qE: "Which state topped the 'Jal Sanchay Jan Bhagidari 3.0' water conservation campaign of the Ministry of Jal Shakti?",
+        qT: "மத்திய ஜல் சக்தி அமைச்சகத்தின் 'ஜல் சஞ்சய் ஜன் பாகிதாரி 3.0' நீர் சேமிப்புப் பிரச்சாரத்தில் முதலிடம் பிடித்த மாநிலம் எது?",
+        oE: ["Gujarat", "Rajasthan", "Chhattisgarh", "Madhya Pradesh"],
+        oT: ["குஜராத்", "ராஜஸ்தான்", "சத்தீஸ்கர்", "மத்தியப் பிரதேசம்"],
+        a: 2,
+        exp: "Chhattisgarh topped the Jal Sanchay Jan Bhagidari (JSJB) 3.0 campaign."
+    },
+
+    // Block 14 (1, 3, 2, 0) - 2 September Schemes + 2 September CA
+    // 53 (a: 1)
+    {
+        qE: "What is the primary purpose of the strategic action plan 'Mission Rangeen Machhli 2031' released by Vice-President C. P. Radhakrishnan?",
+        qT: "துணைக் குடியரசுத் தலைவர் சி. பி. ராதாகிருஷ்ணனால் வெளியிடப்பட்ட 'மிஷன் ரங்கீன் மச்சிலி 2031' செயல் திட்டத்தின் முக்கிய நோக்கம் என்ன?",
+        oE: ["Deep-sea oil exploration", "Sustainable ornamental fisheries", "Coral reef tourism", "Marine plastic recycling"],
+        oT: ["ஆழ்கடல் எண்ணெய் ஆய்வு", "நிலையான அலங்கார மீன்வளர்ப்பு", "பவளப்பாறை சுற்றுலா", "கடல் பிளாஸ்டிக் மறுசுழற்சி"],
+        a: 1,
+        exp: "Mission Rangeen Machhli 2031 was released at Agatti, Lakshadweep to promote sustainable ornamental fisheries."
+    },
+    // 54 (a: 3)
+    {
+        qE: "Which state became the first in India to provide free registration of rural properties under the Swamitva Adhikar Abhilekh scheme?",
+        qT: "சுவாமித்வா அதிகார் அபிலேக் திட்டத்தின் கீழ் கிராமப்புறச் சொத்துக்களுக்கு இலவசப் பதிவு வழங்கிய இந்தியாவின் முதல் மாநிலம் எது?",
+        oE: ["Uttar Pradesh", "Gujarat", "Rajasthan", "Madhya Pradesh"],
+        oT: ["உத்தரப் பிரதேசம்", "குஜராத்", "ராஜஸ்தான்", "மத்தியப் பிரதேசம்"],
+        a: 3,
+        exp: "Madhya Pradesh became the first state in India to provide free registration of rural properties."
+    },
+    // 55 (a: 2)
+    {
+        qE: "Who was honoured with the Dadasaheb Phalke Award 2026 (for 2024) at the 72nd National Film Awards?",
+        qT: "72வது தேசிய திரைப்பட விருதுகளில் 2026 தாதாசாகேப் பால்கே விருதைப் பெற்றவர் யார்?",
+        oE: ["Mohanlal", "Mammootty", "Anant Nag", "Rajinikanth"],
+        oT: ["மோகன்லால்", "மம்மூட்டி", "அனந்த் நாக்", "ரஜினிகாந்த்"],
+        a: 2,
+        exp: "Veteran actor Anant Nag (Karnataka) was honoured with the Dadasaheb Phalke Award 2026."
+    },
+    // 56 (a: 0)
+    {
+        qE: "Which country hosted the 18th BRICS Summit 2026 at Bharat Mandapam, New Delhi?",
+        qT: "புதுடெல்லி பாரத் மண்டபத்தில் 18வது பிரிக்ஸ் உச்சிமாநாடு 2026-ஐ நடத்திய நாடு எது?",
+        oE: ["India", "Brazil", "Russia", "China"],
+        oT: ["இந்தியா", "பிரேசில்", "ரஷ்யா", "சீனா"],
+        a: 0,
+        exp: "India hosted the 18th BRICS Summit 2026 in New Delhi for the 4th time."
+    },
+
+    // Block 15 (2, 1, 0, 3) - September CA
+    // 57 (a: 2)
+    {
+        qE: "What is India's rank in the Global Gender Gap Index 2026 released by the World Economic Forum?",
+        qT: "உலகப் பொருளாதார மன்றம் வெளியிட்ட 2026 உலகளாவிய பாலின இடைவெளிக் குறியீட்டில் இந்தியாவின் தரவரிசை என்ன?",
+        oE: ["116th", "127th", "131st", "145th"],
+        oT: ["116வது", "127வது", "131வது", "145வது"],
+        a: 2,
+        exp: "India ranked 131st in the Global Gender Gap Index 2026, while Iceland ranked 1st."
+    },
+    // 58 (a: 1)
+    {
+        qE: "Which country hosted the 26th Shanghai Cooperation Organisation (SCO) Summit 2026 in Bishkek?",
+        qT: "பிஷ்கெக்கில் நடைபெற்ற 26வது ஷாங்காய் ஒத்துழைப்பு அமைப்பு (SCO) உச்சிமாநாடு 2026-ஐ நடத்திய நாடு எது?",
+        oE: ["Kazakhstan", "Kyrgyzstan", "Uzbekistan", "Pakistan"],
+        oT: ["கஜகஸ்தான்", "கிர்கிஸ்தான்", "உஸ்பெகிஸ்தான்", "பாகிஸ்தான்"],
+        a: 1,
+        exp: "Kyrgyzstan hosted the 26th SCO Summit 2026 in Bishkek and transferred the 2026–27 presidency to Pakistan."
+    },
+    // 59 (a: 0)
+    {
+        qE: "Which launch vehicle was used by ISRO to launch the EOS-05 geosynchronous Earth observation satellite?",
+        qT: "EOS-05 புவி கண்காணிப்பு செயற்கைக்கோளை விண்ணில் செலுத்த இஸ்ரோ பயன்படுத்திய ராக்கெட் எது?",
+        oE: ["GSLV-F17", "GSLV-F18", "PSLV-C62", "LVM3-M5"],
+        oT: ["ஜிஎஸ்எல்வி-எஃப்17", "ஜிஎஸ்எல்வி-எஃப்18", "பிஎஸ்எல்வி-சி62", "எல்விஎம்3-எம்5"],
+        a: 0,
+        exp: "ISRO launched EOS-05 aboard GSLV-F17 from Sriharikota."
+    },
+    // 60 (a: 3)
+    {
+        qE: "Which city ranked first in the above 10 lakh population category in the 5th Swachh Vayu Sarvekshan 2026?",
+        qT: "5வது ஸ்வச் வாயு சர்வேக்ஷன் 2026-இல் 10 லட்சத்திற்கு மேல் மக்கள் தொகை கொண்ட நகரங்கள் பிரிவில் முதலிடம் பிடித்த நகரம் எது?",
+        oE: ["Indore", "Jabalpur", "Surat", "Lucknow"],
+        oT: ["இந்தூர்", "ஜபல்பூர்", "சூரத்", "லக்னோ"],
+        a: 3,
+        exp: "Lucknow ranked 1st in Category 1 (10 Lakh+ population), followed by Indore and Jabalpur."
+    },
+
+    // Block 16 (3, 2, 1, 0) - September CA
+    // 61 (a: 3)
+    {
+        qE: "Which Marathi film was selected as India's official entry for the Oscars 2027?",
+        qT: "2027 ஆஸ்கார் விருதுகளுக்கு இந்தியாவின் அதிகாரப்பூர்வப் பரிந்துரையாகத் தேர்ந்தெடுக்கப்பட்ட மராத்தித் திரைப்படம் எது?",
+        oE: ["Angh", "Homebound", "Boong", "Gondhal"],
+        oT: ["ஆங்", "ஹோம்பவுண்ட்", "பூங்", "கோந்தள்"],
+        a: 3,
+        exp: "Marathi film 'Gondhal', directed by Santosh Davakhar, was selected as India's official entry for Oscars 2027."
+    },
+    // 62 (a: 2)
+    {
+        qE: "Which country won the 2026 Men's and Women's Junior Asia Cup Hockey titles held in China?",
+        qT: "சீனாவில் நடைபெற்ற 2026 ஆடவர் மற்றும் மகளிர் ஜூனியர் ஆசிய கோப்பை ஹாக்கிப் பட்டங்களை வென்ற நாடு எது?",
+        oE: ["China", "South Korea", "India", "Japan"],
+        oT: ["சீனா", "தென் கொரியா", "இந்தியா", "ஜப்பான்"],
+        a: 2,
+        exp: "India won both the Men's (6th title) and Women's (3rd title) Junior Asia Cup Hockey titles in 2026."
+    },
+    // 63 (a: 1)
+    {
+        qE: "Which language was recently recognised as Karnataka's second additional administrative language?",
+        qT: "கர்நாடகாவின் இரண்டாவது கூடுதல் நிர்வாக மொழியாக அண்மையில் அங்கீகரிக்கப்பட்ட மொழி எது?",
+        oE: ["Konkani", "Tulu", "Kodava", "Beary"],
+        oT: ["கொங்கணி", "துளு", "கொடவா", "பியாரி"],
+        a: 1,
+        exp: "Tulu was recognised as Karnataka's second additional administrative language in Dakshina Kannada and Udupi districts."
+    },
+    // 64 (a: 0)
+    {
+        qE: "On which date is 'World Ozone Day' celebrated every year?",
+        qT: "ஒவ்வொரு ஆண்டும் 'உலக ஓசோன் தினம்' எந்தத் தேதியில் கொண்டாடப்படுகிறது?",
+        oE: ["16 September", "14 September", "23 September", "27 September"],
+        oT: ["செப்டம்பர் 16", "செப்டம்பர் 14", "செப்டம்பர் 23", "செப்டம்பர் 27"],
+        a: 0,
+        exp: "World Ozone Day is celebrated on 16 September every year."
+    },
+
+    // ================= OCTOBER 2026 (Q65 - Q80: 6 SCHEMES + 10 HIGH-VALUE CA) =================
+    // Block 17 (0, 2, 3, 1) - October Schemes
+    // 65 (a: 0)
+    {
+        qE: "Which Union Ministry is the nodal ministry for the ₹7,395.55-crore Pradhan Mantri Viksit Gram Swaraj Yojana (PM VGSY)?",
+        qT: "₹7,395.55 கோடி மதிப்பீட்டிலான பிரதான் மந்திரி விக்சித் கிராம் ஸ்வராஜ் யோஜனா (PM VGSY) திட்டத்தின் ஒருங்கிணைப்பு அமைச்சகம் எது?",
+        oE: ["Ministry of Panchayati Raj", "Ministry of Rural Development", "Ministry of Agriculture", "Ministry of Finance"],
+        oT: ["பஞ்சாயத்து ராஜ் அமைச்சகம்", "ஊரக வளர்ச்சி அமைச்சகம்", "வேளாண்மை அமைச்சகம்", "நிதி அமைச்சகம்"],
+        a: 0,
+        exp: "PM VGSY (2026–27 to 2030–31) is implemented by the Ministry of Panchayati Raj to strengthen Gram Panchayats."
+    },
+    // 66 (a: 2)
+    {
+        qE: "Which Union Ministry launched the 'PRAGATI-50' initiative under Swachh Bharat Mission-Urban 2.0 to develop 50 clean role-model cities?",
+        qT: "50 தூய்மையான முன்மாதிரி நகரங்களை உருவாக்க ஸ்வச் பாரத் மிஷன்-நகர்ப்புறம் 2.0-இன் கீழ் 'பிரகதி-50' முயற்சியைத் தொடங்கிய அமைச்சகம் எது?",
+        oE: ["Ministry of Jal Shakti", "Ministry of Environment", "Ministry of Housing and Urban Affairs", "Ministry of Home Affairs"],
+        oT: ["ஜல் சக்தி அமைச்சகம்", "சுற்றுச்சூழல் அமைச்சகம்", "வீட்டுவசதி மற்றும் நகர்ப்புற விவகார அமைச்சகம்", "உள்துறை அமைச்சகம்"],
+        a: 2,
+        exp: "The Ministry of Housing and Urban Affairs (MoHUA) launched the PRAGATI-50 initiative."
+    },
+    // 67 (a: 3)
+    {
+        qE: "What is the total financial outlay of the Khelo India Sports Goods Manufacturing Scheme approved by the Union Cabinet?",
+        qT: "மத்திய அமைச்சரவையால் அங்கீகரிக்கப்பட்ட கேலோ இந்தியா விளையாட்டுப் பொருட்கள் உற்பத்தித் திட்டத்தின் மொத்த நிதி ஒதுக்கீடு எவ்வளவு?",
+        oE: ["₹3,030 Crore", "₹5,070 Crore", "₹7,395.55 Crore", "₹1,856.67 Crore"],
+        oT: ["₹3,030 கோடி", "₹5,070 கோடி", "₹7,395.55 கோடி", "₹1,856.67 கோடி"],
+        a: 3,
+        exp: "The Khelo India Sports Goods Manufacturing Scheme (2026 to 2033–34) has an outlay of ₹1,856.67 Crore."
+    },
+    // 68 (a: 1)
+    {
+        qE: "To what new name has the National Social Assistance Programme (NSAP) been renamed with an outlay of ₹53,428 Crore?",
+        qT: "₹53,428 கோடி நிதி ஒதுக்கீட்டுடன் தேசிய சமூக உதவித் திட்டம் (NSAP) எந்தப் புதிய பெயருக்கு மாற்றப்பட்டுள்ளது?",
+        oE: ["Pradhan Mantri Garib Kalyan Yojana", "Pradhan Mantri Samajik Sahayata Yojana", "Pradhan Mantri Jan Suraksha Yojana", "Pradhan Mantri Parivar Labh Yojana"],
+        oT: ["பிரதான் மந்திரி கரீப் கல்யாண் யோஜனா", "பிரதான் மந்திரி சமாஜிக் சஹாயதா யோஜனா", "பிரதான் மந்திரி ஜன் சுரக்ஷா யோஜனா", "பிரதான் மந்திரி பரிவார் லாப் யோஜனா"],
+        a: 1,
+        exp: "NSAP has been renamed as Pradhan Mantri Samajik Sahayata Yojana for five years (2026–27 to 2030–31)."
+    },
+
+    // Block 18 (1, 0, 2, 3) - 2 October Schemes + 2 October CA
+    // 69 (a: 1)
+    {
+        qE: "Which state became India's sixth fully literate state under the ULLAS scheme in October 2026?",
+        qT: "அக்டோபர் 2026-இல் உல்லாஸ் (ULLAS) திட்டத்தின் கீழ் இந்தியாவின் 6வது முழு எழுத்தறிவு பெற்ற மாநிலமாக மாறிய மாநிலம் எது?",
+        oE: ["Sikkim", "Uttarakhand", "Himachal Pradesh", "Goa"],
+        oT: ["சிக்கிம்", "உத்தரகாண்ட்", "இமாச்சலப் பிரதேசம்", "கோவா"],
+        a: 1,
+        exp: "Uttarakhand became the 6th fully literate state under ULLAS (and Lakshadweep became a fully literate UT)."
+    },
+    // 70 (a: 0)
+    {
+        qE: "Which state government launched the 'Vettri Payanam Scheme' providing free bus travel for women and transgender persons?",
+        qT: "பெண்கள் மற்றும் திருநங்கைகளுக்கு இலவசப் பேருந்துப் பயணம் வழங்கும் 'வெற்றிப் பயணம் திட்டத்தை' தொடங்கிய மாநில அரசு எது?",
+        oE: ["Tamil Nadu", "Karnataka", "Kerala", "Telangana"],
+        oT: ["தமிழ்நாடு", "கர்நாடகா", "கேரளா", "தெலங்கானா"],
+        a: 0,
+        exp: "Tamil Nadu launched the Vettri Payanam Scheme for free bus travel for women and transgender persons."
+    },
+    // 71 (a: 2)
+    {
+        qE: "What is India's rank in the Global Hunger Index 2026 released by Concern Worldwide and Welthungerhilfe?",
+        qT: "கன்சர்ன் வேர்ல்ட்வைட் மற்றும் வெல்தங்கர்ஹில்ஃப் வெளியிட்ட 2026 உலகளாவிய பசி குறியீட்டில் இந்தியாவின் தரவரிசை என்ன?",
+        oE: ["84th", "88th", "100th", "106th"],
+        oT: ["84வது", "88வது", "100வது", "106வது"],
+        a: 2,
+        exp: "India ranked 100th in the Global Hunger Index 2026 with a score of 24.1."
+    },
+    // 72 (a: 3)
+    {
+        qE: "Which Union Territory became India's first 100% organic Union Territory in October 2026?",
+        qT: "அக்டோபர் 2026-இல் இந்தியாவின் முதல் 100% இயற்கை வேளாண்மை யூனியன் பிரதேசமாக மாறியது எது?",
+        oE: ["Chandigarh", "Lakshadweep", "Puducherry", "Ladakh"],
+        oT: ["சண்டிகர்", "லட்சத்தீவு", "புதுச்சேரி", "லடாக்"],
+        a: 3,
+        exp: "Ladakh became India's first 100% organic UT (Sikkim was India's first organic state)."
+    },
+
+    // Block 19 (3, 1, 0, 2) - October CA
+    // 73 (a: 3)
+    {
+        qE: "Which launch vehicle was used by ISRO to launch the NVS-03 navigation satellite?",
+        qT: "NVS-03 வழிசெலுத்தல் செயற்கைக்கோளை விண்ணில் செலுத்த இஸ்ரோ பயன்படுத்திய ராக்கெட் எது?",
+        oE: ["PSLV-C62", "GSLV-F17", "LVM3-M5", "GSLV-F18"],
+        oT: ["பிஎஸ்எல்வி-சி62", "ஜிஎஸ்எல்வி-எஃப்17", "எல்விஎம்3-எம்5", "ஜிஎஸ்எல்வி-எஃப்18"],
+        a: 3,
+        exp: "ISRO launched the NVS-03 navigation satellite aboard GSLV-F18 into Geosynchronous Orbit."
+    },
+    // 74 (a: 1)
+    {
+        qE: "Who won the 2026 Nobel Peace Prize for promoting peace and international law?",
+        qT: "அமைதி மற்றும் சர்வதேச சட்டத்தை ஊக்குவித்ததற்காக 2026 அமைதிக்கான நோபல் பரிசை வென்றவர் யார்?",
+        oE: ["Anne Carson", "Navanethem Navi Pillay", "Francis Halzen", "Mahesh Kakde"],
+        oT: ["ஆன் கார்சன்", "நவநீதம் நவி பிள்ளை", "பிரான்சிஸ் ஹால்சன்", "மகேஷ் காக்டே"],
+        a: 1,
+        exp: "South Africa's Navanethem 'Navi' Pillay won the 2026 Nobel Peace Prize."
+    },
+    // 75 (a: 0)
+    {
+        qE: "Which country hosted the 20th Asian Games 2026 and the 5th Asian Para Games 2026 in Aichi-Nagoya?",
+        qT: "ஐச்சி-நகோயாவில் 20வது ஆசிய விளையாட்டுப் போட்டிகள் 2026 மற்றும் 5வது ஆசிய பாரா விளையாட்டுப் போட்டிகள் 2026-ஐ நடத்திய நாடு எது?",
+        oE: ["Japan", "China", "South Korea", "Qatar"],
+        oT: ["ஜப்பான்", "சீனா", "தென் கொரியா", "கத்தார்"],
+        a: 0,
+        exp: "Japan hosted both the 20th Asian Games and the 5th Asian Para Games in Aichi-Nagoya."
+    },
+    // 76 (a: 2)
+    {
+        qE: "Who won India's first-ever Women's Freestyle Gold Medal at the Senior World Wrestling Championships 2026?",
+        qT: "2026 சீனியர் உலக மல்யுத்த சாம்பியன்ஷிப்பில் மகளிர் ஃப்ரீஸ்டைல் பிரிவில் இந்தியாவின் முதல் தங்கப் பதக்கத்தை வென்றவர் யார்?",
+        oE: ["Vinesh Phogat", "Antim Panghal", "Manisha Bhanwala", "Neelam Sirohi"],
+        oT: ["வினேஷ் போகட்", "ஆன்டிம் பங்கல்", "மனிஷா பன்வாலா", "நீலம் சிரோஹி"],
+        a: 2,
+        exp: "Manisha Bhanwala won India's first-ever Women's Freestyle Gold medal at the Senior World Wrestling Championships in Kazakhstan."
+    },
+
+    // Block 20 (2, 3, 1, 0) - October CA
+    // 77 (a: 2)
+    {
+        qE: "Who won the Men's Ballon d'Or 2026 football award at the ceremony held in London?",
+        qT: "லண்டனில் நடைபெற்ற விழாவில் 2026 ஆடவர் பாலன் டி'ஓர் கால்பந்து விருதை வென்றவர் யார்?",
+        oE: ["Kylian Mbappé", "Lamine Yamal", "Harry Kane", "Rodri"],
+        oT: ["கிலியன் எம்பாப்பே", "லாமின் யமால்", "ஹாரி கேன்", "ரோட்ரி"],
+        a: 2,
+        exp: "England's Harry Kane won the Men's Ballon d'Or 2026, while Spain's Alexia Putellas won the Women's Ballon d'Or."
+    },
+    // 78 (a: 3)
+    {
+        qE: "What is the name of India's first indigenous Fleet Support Ship launched at Hindustan Shipyard Limited, Visakhapatnam?",
+        qT: "விசாகப்பட்டினம் இந்துஸ்தான் கப்பல் கட்டும் தளத்தில் தொடங்கப்பட்ட இந்தியாவின் முதல் உள்நாட்டு கடற்படை உதவிக்கப்பலின் பெயர் என்ன?",
+        oE: ["INS Samarthak", "INS Mangrol", "Shreyas", "Surya"],
+        oT: ["ஐஎன்எஸ் சமர்தக்", "ஐஎன்எஸ் மங்ரோல்", "ஷ்ரேயாஸ்", "சூர்யா"],
+        a: 3,
+        exp: "'Surya' is India's first indigenous Fleet Support Ship (FSS-1), launched by Defence Minister Rajnath Singh."
+    },
+    // 79 (a: 1)
+    {
+        qE: "On which date is 'National Unity Day' celebrated every year on the birth anniversary of Sardar Vallabhbhai Patel?",
+        qT: "சர்தார் வல்லபாய் படேலின் பிறந்தநாளான எந்தத் தேதியில் ஒவ்வொரு ஆண்டும் 'தேசிய ஒற்றுமை தினம்' கொண்டாடப்படுகிறது?",
+        oE: ["2 October", "31 October", "8 October", "24 October"],
+        oT: ["அக்டோபர் 2", "அக்டோபர் 31", "அக்டோபர் 8", "அக்டோபர் 24"],
+        a: 1,
+        exp: "National Unity Day is celebrated on 31 October every year."
+    },
+    // 80 (a: 0)
+    {
+        qE: "Which city will host the 19th Pravasi Bharatiya Diwas Convention in 2027?",
+        qT: "2027-ஆம் ஆண்டின் 19வது பிரவாசி பாரதிய திவாஸ் மாநாட்டை நடத்தவுள்ள நகரம் எது?",
+        oE: ["Kolkata", "New Delhi", "Bhubaneswar", "Ahmedabad"],
+        oT: ["கொல்கத்தா", "புதுடெல்லி", "புவனேஸ்வர்", "அகமதாபாத்"],
+        a: 0,
+        exp: "Kolkata, West Bengal will host the 19th Pravasi Bharatiya Diwas Convention in 2027."
+    },
+
+    // ================= 20 STATEMENT-BASED QUESTIONS (Q81 - Q100: 4 PER MONTH, INCLUDING 5 SCHEME Qs) =================
+    // Block 21 (0, 1, 2, 3) - JUNE 2026 (1 Scheme + 3 CA)
+    // 81 (a: 0 - Only 1) - June Scheme
+    {
+        qE: "Consider the following statements:\n1. The ₹200-crore MAHA Water Mission is a collaborative effort of ANRF, Ministry of Jal Shakti, and ISRO.\n2. Project GANGA was launched by Gujarat to provide high-speed rural internet connectivity.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. ₹200 கோடி மதிப்பிலான மகா நீர் இயக்கம் (MAHA Water Mission) ANRF, ஜல் சக்தி அமைச்சகம் மற்றும் இஸ்ரோவின் கூட்டு முயற்சியாகும்.\n2. கிராமப்புறங்களுக்கு அதிவேக இணைய வசதி வழங்க குஜராத் அரசால் 'புராஜெக்ட் கங்கா' தொடங்கப்பட்டது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because Project GANGA was launched by Uttar Pradesh."
+    },
+    // 82 (a: 1 - Only 2) - June CA
+    {
+        qE: "Consider the following statements:\n1. World Environment Day is observed every year on 21 June.\n2. World's first nuclear process heat-based pink hydrogen facility is located at IGCAR, Kalpakkam in Tamil Nadu.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. உலக சுற்றுச்சூழல் தினம் ஒவ்வொரு ஆண்டும் ஜூன் 21 அன்று அனுசரிக்கப்படுகிறது.\n2. உலகின் முதல் அணுசக்தி வெப்ப அடிப்படையிலான ஹைட்ரஜன் உற்பத்தி நிலையம் தமிழ்நாட்டின் கல்பாக்கத்தில் உள்ள IGCAR-இல் அமைந்துள்ளது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect because World Environment Day is observed on 5 June. Statement 2 is correct."
+    },
+    // 83 (a: 2 - Both 1 and 2) - June CA
+    {
+        qE: "Consider the following statements:\n1. India's first offshore airport will be built near Kore Beach in Palghar district, Maharashtra.\n2. Harmanpreet Kaur became the first cricketer ever to play 200 T20 International matches.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. இந்தியாவின் முதல் கடல்சார் விமான நிலையம் மகாராஷ்டிராவின் பால்கர் மாவட்டத்தில் கோரே கடற்கரைக்கு அருகே கட்டப்படவுள்ளது.\n2. 200 சர்வதேச டி20 போட்டிகளில் விளையாடிய முதல் கிரிக்கெட் வீரர் என்ற பெருமையை ஹர்மன்பிரீத் கவுர் பெற்றார்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 84 (a: 3 - Neither 1 nor 2) - June CA
+    {
+        qE: "Consider the following statements:\n1. E85 fuel contains approximately 20% ethanol and 80% petrol.\n2. India's first Multi-Lane Free Flow (MLFF) barrier-less tolling system was launched in Rajasthan.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. E85 எரிபொருளில் தோராயமாக 20% எத்தனால் மற்றும் 80% பெட்ரோல் உள்ளது.\n2. இந்தியாவின் முதல் தடையற்ற சுங்கச்சாவடி (MLFF) அமைப்பு ராஜஸ்தானில் தொடங்கப்பட்டது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect. E85 contains 80–85% ethanol, and India's first MLFF tolling system was launched in Gujarat (Choryasi Fee Plaza)."
+    },
+
+    // Block 22 (2, 0, 3, 1) - JULY 2026 (1 Scheme + 3 CA)
+    // 85 (a: 2 - Both 1 and 2) - July Scheme
+    {
+        qE: "Consider the following statements:\n1. The VB-G RAM G Act, 2025 replaced MGNREGA and guarantees 125 days of wage employment per rural household.\n2. Mini Nandini Krishak Samriddhi Yojana was launched by Uttar Pradesh to promote dairy farming.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. VB-G RAM G சட்டம், 2025 மகாத்மா காந்தி தேசிய ஊரக வேலை உறுதித் திட்டத்திற்குப் பதிலாகக் கொண்டுவரப்பட்டு ஆண்டுக்கு 125 நாட்கள் வேலைவாய்ப்பை உறுதி செய்கிறது.\n2. பால் பண்ணைத் தொழிலை ஊக்குவிக்க உத்தரப் பிரதேசத்தால் மினி நந்தினி கிருஷக் சம்ரித்தி யோஜனா தொடங்கப்பட்டது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 86 (a: 0 - Only 1) - July CA
+    {
+        qE: "Consider the following statements:\n1. National Doctor's Day and GST Day are both observed in India on 1 July.\n2. Kargil Vijay Diwas is observed every year on 22 July.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. இந்தியாவில் தேசிய மருத்துவர்கள் தினம் மற்றும் ஜிஎஸ்டி தினம் ஆகிய இரண்டும் ஜூலை 1 அன்று அனுசரிக்கப்படுகின்றன.\n2. கார்கில் விஜய் திவாஸ் ஒவ்வொரு ஆண்டும் ஜூலை 22 அன்று அனுசரிக்கப்படுகிறது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because Kargil Vijay Diwas is observed on 26 July (22 July is National Flag Day)."
+    },
+    // 87 (a: 3 - Neither 1 nor 2) - July CA
+    {
+        qE: "Consider the following statements:\n1. India ranks 1st globally in Broad Gauge railway electrification.\n2. India's first and deepest geothermal wells were commissioned in Himachal Pradesh.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. அகலப் பாதை ரயில்வே மின்மயமாக்கலில் இந்தியா உலகளவில் 1வது இடத்தில் உள்ளது.\n2. இந்தியாவின் முதல் மற்றும் ஆழமான புவிவெப்பக் கிணறுகள் இமாச்சலப் பிரதேசத்தில் தொடங்கப்பட்டன.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect. India ranks 2nd behind Switzerland in railway electrification, and the geothermal wells were commissioned at Puga Valley, Ladakh."
+    },
+    // 88 (a: 1 - Only 2) - July CA
+    {
+        qE: "Consider the following statements:\n1. Indonesia was the first foreign country to sign a deal to buy India's BrahMos missile.\n2. Indonesia became the first international buyer of India's DRDO-developed Astra Mk-1 missile.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. இந்தியாவின் பிரம்மோஸ் ஏவுகணையை வாங்க ஒப்பந்தம் செய்த முதல் வெளிநாடு இந்தோனேசியா ஆகும்.\n2. டிஆர்டிஓ உருவாக்கிய இந்தியாவின் அஸ்திரா Mk-1 ஏவுகணையை வாங்கும் முதல் சர்வதேச நாடாக இந்தோனேசியா மாறியுள்ளது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect because the Philippines was the 1st foreign buyer of BrahMos (Indonesia was 3rd). Statement 2 is correct."
+    },
+
+    // Block 23 (1, 3, 0, 2) - AUGUST 2026 (1 Scheme + 3 CA)
+    // 89 (a: 1 - Only 2) - August Scheme
+    {
+        qE: "Consider the following statements:\n1. Under the PM-KISAN scheme, farmers receive ₹12,000 per year.\n2. Under Delhi's Vidya Vahini Scheme 2026, Class 9 girl students are provided free bicycles.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. பிஎம்-கிசான் திட்டத்தின் கீழ் விவசாயிகளுக்கு ஆண்டுக்கு ₹12,000 வழங்கப்படுகிறது.\n2. டெல்லியின் வித்யா வாஹினி திட்டம் 2026-இன் கீழ் 9-ஆம் வகுப்பு மாணவிகளுக்கு இலவச மிதிவண்டிகள் வழங்கப்படுகின்றன.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect because PM-KISAN provides ₹6,000 per year in 3 instalments. Statement 2 is correct."
+    },
+    // 90 (a: 3 - Neither 1 nor 2) - August CA
+    {
+        qE: "Consider the following statements:\n1. National Sports Day in India is celebrated on 7 August.\n2. National Javelin Day in India is celebrated on 29 August.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. இந்தியாவில் தேசிய விளையாட்டு தினம் ஆகஸ்ட் 7 அன்று கொண்டாடப்படுகிறது.\n2. இந்தியாவில் தேசிய ஈட்டி எறிதல் தினம் ஆகஸ்ட் 29 அன்று கொண்டாடப்படுகிறது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect because they are swapped: National Javelin Day is 7 August, and National Sports Day is 29 August."
+    },
+    // 91 (a: 0 - Only 1) - August CA
+    {
+        qE: "Consider the following statements:\n1. Uttar Pradesh is the largest milk-producing state in India as per 2024–25 data.\n2. India plans to establish the Bharatiya Antariksha Station (BAS) by the year 2030.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. 2024–25 தரவுகளின்படி இந்தியாவில் அதிக பால் உற்பத்தி செய்யும் மாநிலம் உத்தரப் பிரதேசம் ஆகும்.\n2. 2030-ஆம் ஆண்டிற்குள் பாரதிய அந்தரிக்ஷ நிலையத்தை (BAS) நிறுவ இந்தியா திட்டமிட்டுள்ளது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because India plans to establish the Bharatiya Antariksha Station by 2035."
+    },
+    // 92 (a: 2 - Both 1 and 2) - August CA
+    {
+        qE: "Consider the following statements:\n1. India celebrated its 80th Independence Day on 15 August 2026.\n2. The Favara–UPI cross-border payment corridor was launched between India and the Maldives.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. ஆகஸ்ட் 15, 2026 அன்று இந்தியா தனது 80வது சுதந்திர தினத்தைக் கொண்டாடியது.\n2. இந்தியா மற்றும் மாலத்தீவு இடையே ஃபவாரா–யுபிஐ எல்லை தாண்டிய பணப்பரிவர்த்தனை வழித்தடம் தொடங்கப்பட்டது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+
+    // Block 24 (3, 2, 1, 0) - SEPTEMBER 2026 (1 Scheme + 3 CA)
+    // 93 (a: 3 - Neither 1 nor 2) - September Scheme
+    {
+        qE: "Consider the following statements:\n1. Ayushman Bharat PM-JAY provides an annual health cover of ₹10 lakh per family.\n2. The 9th Rashtriya Poshan Maah 2026 was launched by the Ministry of Agriculture.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. ஆயுஷ்மான் பாரத் பிஎம்-ஜேஏஒய் திட்டம் ஒரு குடும்பத்திற்கு ஆண்டுக்கு ₹10 லட்சம் மருத்துவக் காப்பீடு வழங்குகிறது.\n2. 9வது ராஷ்டிரிய போஷன் மாதம் 2026 மத்திய வேளாண்மை அமைச்சகத்தால் தொடங்கப்பட்டது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect. AB PM-JAY provides ₹5 lakh per family per year, and Rashtriya Poshan Maah is launched by the Ministry of Women and Child Development."
+    },
+    // 94 (a: 2 - Both 1 and 2) - September CA
+    {
+        qE: "Consider the following statements:\n1. Teachers' Day in India is celebrated on 5 September and Hindi Diwas is celebrated on 14 September.\n2. India's first LNG-powered train was flagged off from Sabarmati Railway Station in Ahmedabad.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. இந்தியாவில் ஆசிரியர் தினம் செப்டம்பர் 5 அன்றும், இந்தி தினம் செப்டம்பர் 14 அன்றும் கொண்டாடப்படுகிறது.\n2. இந்தியாவின் முதல் எல்என்ஜி ரயில் அகமதாபாத்தின் சபர்மதி ரயில் நிலையத்திலிருந்து தொடங்கி வைக்கப்பட்டது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 95 (a: 1 - Only 2) - September CA
+    {
+        qE: "Consider the following statements:\n1. The Union Cabinet increased the EPFO monthly wage ceiling from ₹15,000 to ₹20,000.\n2. Southern Railway achieved 100% railway electrification.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. மத்திய அமைச்சரவை EPFO மாதாந்திர ஊதிய உச்சவரம்பை ₹15,000-லிருந்து ₹20,000 ஆக உயர்த்தியுள்ளது.\n2. தெற்கு ரயில்வே மண்டலம் 100% மின்மயமாக்கலை எட்டியுள்ளது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect because the EPFO wage ceiling was increased to ₹25,000. Statement 2 is correct."
+    },
+    // 96 (a: 0 - Only 1) - September CA
+    {
+        qE: "Consider the following statements:\n1. TRISHNA is a joint Earth observation satellite mission of ISRO and France's CNES.\n2. India's first port-based e-Methanol facility is being set up at Chennai Port.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. திரிஷ்னா (TRISHNA) என்பது இஸ்ரோ மற்றும் பிரான்ஸின் CNES ஆகியவற்றின் கூட்டு புவி கண்காணிப்புத் திட்டமாகும்.\n2. இந்தியாவின் முதல் துறைமுக அடிப்படையிலான இ-மெத்தனால் ஆலை சென்னை துறைமுகத்தில் அமைக்கப்படுகிறது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because it is being set up at Deendayal Port Authority, Kandla, Gujarat."
+    },
+
+    // Block 25 (0, 2, 1, 3) - OCTOBER 2026 (1 Scheme + 3 CA)
+    // 97 (a: 0 - Only 1) - October Scheme
+    {
+        qE: "Consider the following statements:\n1. The PM E-DRIVE scheme is implemented by the Ministry of Heavy Industries to promote electric vehicles.\n2. West Bengal's Bhagini Nivedita Scheme provides ₹50,000 over 3 years to farmers for purchasing seeds.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. மின்சார வாகனங்களை ஊக்குவிக்கும் பிஎம் இ-டிரைவ் (PM E-DRIVE) திட்டம் மத்திய கனரகத் தொழில்துறை அமைச்சகத்தால் செயல்படுத்தப்படுகிறது.\n2. மேற்கு வங்காளத்தின் பாகினி நிவேதிதா திட்டம் விவசாயிகளுக்கு விதைகள் வாங்க 3 ஆண்டுகளில் ₹50,000 வழங்குகிறது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because the Bhagini Nivedita Scheme is for unmarried women pursuing higher education."
+    },
+    // 98 (a: 2 - Both 1 and 2) - October CA
+    {
+        qE: "Consider the following statements:\n1. Sukhna Lake in Chandigarh and Sauj Jheel in Uttar Pradesh were designated as Ramsar Sites in October 2026.\n2. India now has a total of 103 Ramsar Sites, with Tamil Nadu having the maximum at 20 sites.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. சண்டிகரின் சுக்னா ஏரி மற்றும் உத்தரப் பிரதேசத்தின் சௌஜ் ஏரி ஆகியவை அக்டோபர் 2026-இல் ராம்சார் தளங்களாக அறிவிக்கப்பட்டன.\n2. இந்தியாவில் தற்போது மொத்தம் 103 ராம்சார் தளங்கள் உள்ளன, அதில் தமிழ்நாடு 20 தளங்களுடன் முதலிடத்தில் உள்ளது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 99 (a: 1 - Only 2) - October CA
+    {
+        qE: "Consider the following statements:\n1. Indian Air Force Day is celebrated every year on 15 October.\n2. World Students' Day is celebrated every year on 15 October on the birth anniversary of Dr. A. P. J. Abdul Kalam.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. இந்திய விமானப்படை தினம் ஒவ்வொரு ஆண்டும் அக்டோபர் 15 அன்று கொண்டாடப்படுகிறது.\n2. டாக்டர் ஏ. பி. ஜே. அப்துல் கலாமின் பிறந்தநாளான அக்டோபர் 15 அன்று ஒவ்வொரு ஆண்டும் உலக மாணவர் தினம் கொண்டாடப்படுகிறது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect because Indian Air Force Day is on 8 October. Statement 2 is correct."
+    },
+    // 100 (a: 3 - Neither 1 nor 2) - October CA
+    {
+        qE: "Consider the following statements:\n1. At the 20th Asian Games 2026, India finished 2nd overall with 114 medals.\n2. At the 5th Asian Para Games 2026, India finished 2nd overall with 85 medals.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. 20வது ஆசிய விளையாட்டுப் போட்டிகள் 2026-இல் இந்தியா 114 பதக்கங்களுடன் 2வது இடத்தைப் பிடித்தது.\n2. 5வது ஆசிய பாரா விளையாட்டுப் போட்டிகள் 2026-இல் இந்தியா 85 பதக்கங்களுடன் 2வது இடத்தைப் பிடித்தது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect. India finished 4th in both: 85 medals at the 20th Asian Games and 114 medals at the 5th Asian Para Games."
+    }
+];
+let quizData = [];
+let currentQ = 0;
+let answers = [];
+let status = []; // 0: Not Visited, 1: Not Answered, 2: Answered, 3: Marked, 4: Answered & Marked
+
+// Shuffle array algorithm
+function shuffleArray(array) {
+    let shuffled = array.slice();
+    for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled;
+}
+
+// Switch Views
+function switchView(viewId) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById(viewId).classList.add('active');
+}
+
+function startQuiz() {
+    quizData = shuffleArray(baseQuizData);
+   answers = new Array(quizData.length).fill(null);
+   status = new Array(quizData.length).fill(0);
+    
+    switchView('view-quiz');
+    
+    buildPalette();
+    loadQuestion(0);
+    startTimer();
+    
+    if(window.innerWidth <= 768) {
+        document.getElementById('close-palette-btn').style.display = 'block';
+    }
+}
+
+function buildPalette() {
+    const grid = document.getElementById('palette-grid');
+    grid.innerHTML = '';
+    for(let i=0; i<quizData.length; i++) {
+        let bubble = document.createElement('div');
+        bubble.className = 'q-bubble status-' + status[i];
+        bubble.innerText = (i+1);
+        bubble.id = 'pb-' + i;
+        bubble.onclick = () => jumpToQuestion(i);
+        grid.appendChild(bubble);
+    }
+}
+
+function syncAnswer() {
+    let selected = document.querySelector('input[name="opt"]:checked');
+    if(selected) {
+        answers[currentQ] = parseInt(selected.value);
+    } else {
+        answers[currentQ] = null;
+    }
+}
+
+function updatePaletteCSS() {
+    for(let i=0; i<quizData.length; i++) {
+        let bubble = document.getElementById('pb-' + i);
+        bubble.className = 'q-bubble status-' + status[i];
+        if(i === currentQ) bubble.classList.add('active');
+    }
+}
+
+function loadQuestion(index) {
+    if(status[currentQ] === 0) {
+        status[currentQ] = (answers[currentQ] !== null) ? 2 : 1;
+    }
+    
+    currentQ = index;
+    if(status[currentQ] === 0) status[currentQ] = 1;
+
+    document.getElementById('q-no').innerText = "Question " + (currentQ + 1);
+    
+    // Format statement questions with line breaks
+    let qTextEn = quizData[currentQ].qE.replace(/\n/g, "<br>");
+    let qTextTa = quizData[currentQ].qT.replace(/\n/g, "<br>");
+    
+    document.getElementById('q-text-en').innerHTML = qTextEn;
+    document.getElementById('q-text-ta').innerHTML = qTextTa;
+
+    let optHtml = '';
+    for(let i=0; i<4; i++) {
+        let checked = (answers[currentQ] === i) ? 'checked' : '';
+        optHtml += `
+            <label class="option-label">
+                <input type="radio" name="opt" value="${i}" ${checked} onchange="syncAnswer()">
+                <div>
+                    <div>${quizData[currentQ].oE[i]}</div>
+                    <div style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 4px;">${quizData[currentQ].oT[i]}</div>
+                </div>
+            </label>
+        `;
+    }
+    document.getElementById('options-container').innerHTML = optHtml;
+    
+    // Clear scroll position to top of container when moving to a new question
+    document.querySelector('.question-scroll-area').scrollTop = 0;
+    
+    updatePaletteCSS();
+}
+
+function jumpToQuestion(i) {
+    syncAnswer();
+    loadQuestion(i);
+    if(window.innerWidth <= 768) togglePalette();
+}
+
+function saveAndNext() {
+    syncAnswer();
+    status[currentQ] = (answers[currentQ] !== null) ? 2 : 1;
+    if(currentQ < quizData.length - 1) loadQuestion(currentQ + 1);
+    else updatePaletteCSS();
+}
+
+function markAndNext() {
+    syncAnswer();
+    status[currentQ] = (answers[currentQ] !== null) ? 4 : 3;
+    if(currentQ < quizData.length - 1) loadQuestion(currentQ + 1);
+    else updatePaletteCSS();
+}
+
+function clearResponse() {
+    answers[currentQ] = null;
+    status[currentQ] = 1;
+    loadQuestion(currentQ);
+}
+
+function prevQuestion() {
+    syncAnswer();
+    if(currentQ > 0) loadQuestion(currentQ - 1);
+}
+
+function togglePalette() {
+    document.getElementById('palette').classList.toggle('open');
+}
+
+// Timer Logic
+let timeLimit = 30 * 60; // 15 mins
+let timerInterval;
+
+function startTimer() {
+    timerInterval = setInterval(() => {
+        timeLimit--;
+        let m = Math.floor(timeLimit / 60).toString().padStart(2, '0');
+        let s = (timeLimit % 60).toString().padStart(2, '0');
+        document.getElementById('timer').innerText = m + ':' + s;
+        if(timeLimit <= 0) {
+            clearInterval(timerInterval);
+            submitExam();
+        }
+    }, 1000);
+}
+
+// Custom Submit Modals
+function showSubmitConfirm() {
+    syncAnswer();
+    let unattempted = answers.filter(a => a === null).length;
+    let warningTxt = document.getElementById('unanswered-warning');
+    if(unattempted > 0) {
+        warningTxt.innerText = `You have ${unattempted} unattempted questions!`;
+        warningTxt.style.display = 'block';
+    } else {
+        warningTxt.style.display = 'none';
+    }
+    document.getElementById('confirm-modal').style.display = 'flex';
+}
+
+function closeSubmitConfirm() {
+    document.getElementById('confirm-modal').style.display = 'none';
+}
+
+function submitExam() {
+    clearInterval(timerInterval);
+    document.getElementById('confirm-modal').style.display = 'none';
+    syncAnswer();
+    
+    let correct = 0, wrong = 0, unattempted = 0;
+    
+    quizData.forEach((q, i) => {
+        if(answers[i] === null) unattempted++;
+        else if(answers[i] === q.a) correct++;
+        else wrong++;
+    });
+    
+    let score = correct - (wrong * 0.3333);
+    
+    document.getElementById('res-score').innerText = score.toFixed(2);
+    document.getElementById('res-correct').innerText = correct;
+    document.getElementById('res-wrong').innerText = wrong;
+    document.getElementById('res-unattempted').innerText = unattempted;
+    document.getElementById('out-of-text').innerText = `(Out of ${quizData.length})`;
+    switchView('view-results');
+}
+
+// Detailed Review with Tabs
+function showDetailedReview() {
+    let htmlCorrect = '';
+    let htmlWrong = '';
+    let htmlUnattempted = '';
+    
+    quizData.forEach((q, i) => {
+        let isAttempted = answers[i] !== null;
+        let isCorrect = isAttempted && answers[i] === q.a;
+        let cssClass = !isAttempted ? 'unattempted' : (isCorrect ? 'correct' : 'wrong');
+        
+        let chosenText = isAttempted ? q.oE[answers[i]] : "None";
+        let correctText = q.oE[q.a];
+        
+        let qText = q.qE.replace(/\n/g, "<br>");
+        let tagHtml = !isAttempted ? `<span class="answer-tag tag-unattempted">Unattempted</span>` : 
+                      isCorrect ? `<span class="answer-tag tag-correct">Correct (+1.0)</span>` : 
+                      `<span class="answer-tag tag-wrong">Incorrect (-0.33)</span>`;
+                      
+        let explanationText = q.exp || `The correct answer is ${correctText}.`;
+        
+        let itemHtml = `
+            <div class="review-item ${cssClass}">
+                <strong style="font-size: 1.1rem; color: #fff;">Q${i+1}: ${qText}</strong><br>
+                ${tagHtml}
+                <div style="margin-top: 15px; font-size: 0.95rem; display: grid; gap: 8px;">
+                    <div><span style="color: var(--text-secondary)">Your Answer:</span> <span style="color: ${!isAttempted ? '#9e9e9e' : isCorrect ? 'var(--color-answered)' : 'var(--color-not-answered)'}">${chosenText}</span></div>
+                    <div><span style="color: var(--text-secondary)">Correct Answer:</span> <span style="color: var(--color-answered); font-weight: bold;">${correctText}</span></div>
+                </div>
+                <div class="explanation-box">
+                    <strong style="color: var(--primary-cyan);">Explanation:</strong><br>
+                    ${explanationText}
+                </div>
+            </div>
+        `;
+        
+        if (!isAttempted) htmlUnattempted += itemHtml;
+        else if (isCorrect) htmlCorrect += itemHtml;
+        else htmlWrong += itemHtml;
+    });
+    
+    // Inject Content
+    document.getElementById('review-content-correct').innerHTML = htmlCorrect || "<div style='text-align:center; padding: 30px; color: var(--text-secondary);'>No correct answers recorded in this session.</div>";
+    document.getElementById('review-content-wrong').innerHTML = htmlWrong || "<div style='text-align:center; padding: 30px; color: var(--color-answered); font-weight: bold;'>Amazing job! You had no incorrect answers!</div>";
+    document.getElementById('review-content-unattempted').innerHTML = htmlUnattempted || "<div style='text-align:center; padding: 30px; color: var(--text-secondary);'>You attempted every single question. Great effort!</div>";
+    
+    // Setup Tab counts
+    document.getElementById('tab-count-correct').innerText = document.getElementById('res-correct').innerText;
+    document.getElementById('tab-count-wrong').innerText = document.getElementById('res-wrong').innerText;
+    document.getElementById('tab-count-unattempted').innerText = document.getElementById('res-unattempted').innerText;
+    
+    // Display Section
+    document.getElementById('post-exam-actions').style.display = 'none';
+    document.getElementById('detailed-review-section').style.display = 'block';
+    
+    // Default to the first tab that has data
+    if (htmlWrong) switchTab('wrong');
+    else if (htmlCorrect) switchTab('correct');
+    else switchTab('unattempted');
+}
+
+function switchTab(tabId) {
+    // Reset buttons and content visibility
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+    
+    // Activate chosen tab
+    document.querySelector(`.tab-btn[data-tab="${tabId}"]`).classList.add('active');
+    document.getElementById(`review-content-${tabId}`).classList.add('active');
+}
+</script>
+</body>
+</html>
